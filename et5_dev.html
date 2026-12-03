@@ -56,6 +56,9 @@ body{
 .title em{display:block;font-style:normal;font-size:68px;letter-spacing:.12em;margin-top:2px;
   background:linear-gradient(120deg,#fff 10%,#cbb6ee 60%,#8fb6c9 100%);-webkit-background-clip:text;background-clip:text;color:transparent;}
 .sub{margin-top:16px;font-size:13px;line-height:1.9;color:var(--dim);max-width:290px;}
+.aibrief{margin-top:24px;max-width:296px;padding-left:13px;border-left:1px solid var(--line);}
+.aibrief i{display:block;width:22px;height:2px;background:var(--accent);margin:0 0 11px -13px;}
+.aibrief p{font-size:11px;line-height:1.95;letter-spacing:.02em;color:rgba(233,237,243,.72);}
 .specs{margin-top:26px;display:grid;grid-template-columns:1fr 1fr;gap:14px 18px;max-width:320px;}
 .spec{position:relative;padding-top:9px;border-top:1px solid var(--line);}
 .spec i{position:absolute;top:-1px;left:0;width:22px;height:2px;background:var(--accent);opacity:.8;}
@@ -244,10 +247,8 @@ body.sense .hotspots{opacity:0;}
   .kicker{font-size:9px;letter-spacing:.24em;}
   .title{font-size:19px;margin-top:6px;}
   .title em{font-size:36px;}
-  .sub{margin-top:9px;font-size:11px;line-height:1.85;max-width:none;
-       max-height:6.2em;overflow:hidden;
-       -webkit-mask-image:linear-gradient(180deg,#000 62%,rgba(0,0,0,.15));
-       mask-image:linear-gradient(180deg,#000 62%,rgba(0,0,0,.15));}
+  .aibrief{margin-top:18px;max-width:none;padding-left:12px;}
+  .aibrief p{font-size:10.5px;line-height:1.95;}
   .specs{display:none;}
 
   /* 控制面板变底部抽屉 */
@@ -330,7 +331,10 @@ body.sense .hotspots{opacity:0;}
 <div class="hero">
   <div class="kicker">星途 · 中型增程 SUV</div>
   <h1 class="title">自然恒韵<em>ET5</em></h1>
-  <p class="sub">封闭式前脸、分体式日行灯与双光带贯穿式尾灯，把「自然永恒之美」收敛成干净的体块。车顶单颗激光雷达，是这套设计里唯一的“技术显性”。<br><em style="font-style:normal;display:block;margin-top:12px;color:rgba(233,237,243,.74);font-size:11px;line-height:1.9;max-width:286px;">猎鹰 700 · 地平线征程 6P · 560 TOPS<br>车顶 1 颗激光雷达 + 车外 9 颗摄像头（前视双目）<br>+ 3 颗毫米波雷达 + 12 颗超声波雷达，共 27 颗<br>支持城市 / 高速领航辅助与记忆泊车</em></p>
+  <div class="aibrief">
+    <i></i>
+    <p>猎鹰 700 · 地平线征程 6P · 560 TOPS<br>车顶 1 颗激光雷达 + 车外 9 颗摄像头（前视双目）<br>3 颗毫米波雷达 + 12 颗超声波雷达，共 27 颗<br>支持城市 / 高速领航辅助与记忆泊车</p>
+  </div>
   <div class="specs">
     <div class="spec"><i></i><u>车身尺寸</u><b>4780<small>mm</small></b></div>
     <div class="spec"><i></i><u>车宽 / 高</u><b>1890 / 1725<small>mm</small></b></div>
