@@ -61196,6 +61196,7 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(36, window.innerWidth/window.innerHeight, 0.1, 120);
 camera.position.set(5.55, 2.25, 6.50);
 
+window.__THREE = THREE;
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.target.set(0, 0.78, 0);
 controls.enableDamping = true;
@@ -61745,11 +61746,12 @@ document.querySelectorAll('.toggle').forEach(t=>{
    雷达视野：体积光锥 + 地面探测扇面 + 扫描线
    （车顶激光雷达点位于 (0,1.62,0.30)，前向 +Z）
    ========================================================= */
-const LIDAR_Y = 1.62, LIDAR_Z = 0.30, LIDAR_RANGE = 8.5, LIDAR_HALF = 0.60;
+const LIDAR_Y = 1.53, LIDAR_Z = 0.08, LIDAR_RANGE = 8.5, LIDAR_HALF = 0.60;
 
 const lidarFov = new THREE.Group();
 lidarFov.visible = false;
 car.add(lidarFov);
+lidarFov.__fx = true;
 
 /* 光锥纵向渐变贴图：近源亮、远端散 */
 (function(){
@@ -61769,7 +61771,7 @@ car.add(lidarFov);
   const beam = new THREE.Mesh(new THREE.ConeGeometry(1.45, LIDAR_RANGE, 44, 1, true), beamMat);
   beam.rotation.x = -Math.PI / 2;
   beam.scale.z = 0.78;                    /* 竖向压扁，贴近激光雷达的水平扫掠形态 */
-  beam.position.set(0, LIDAR_Y - 0.12, LIDAR_Z + LIDAR_RANGE / 2);
+  beam.position.set(0, LIDAR_Y - 0.02, LIDAR_Z + LIDAR_RANGE / 2);
   lidarFov.add(beam);
 
   /* 内芯细锥，增强方向感 */
@@ -61780,7 +61782,7 @@ car.add(lidarFov);
   const core = new THREE.Mesh(new THREE.ConeGeometry(0.6, LIDAR_RANGE * 0.94, 32, 1, true), coreMat);
   core.rotation.x = -Math.PI / 2;
   core.scale.z = 0.68;
-  core.position.set(0, LIDAR_Y - 0.10, LIDAR_Z + LIDAR_RANGE * 0.47);
+  core.position.set(0, LIDAR_Y - 0.01, LIDAR_Z + LIDAR_RANGE * 0.47);
   lidarFov.add(core);
   lidarFov.userData.beamMat = beamMat;
 })();
@@ -61843,6 +61845,7 @@ car.add(lidarFov);
 const sensorGroup = new THREE.Group();
 sensorGroup.visible = false;
 car.add(sensorGroup);
+sensorGroup.__fx = true;
 
 const SEN_C = {lidar:0x7fe6ff, cam:0xa98be0, radar:0xffc46b, sonar:0x7fe0a6};
 const senPulse = [];
@@ -61896,37 +61899,41 @@ function senLabel(text, px, py, pz, ax, ay, az, kind){
   sensorGroup.add(ln);
 }
 
-/* 激光雷达（车顶前端） */
-senDot(0, LIDAR_Y + 0.05, LIDAR_Z, 'lidar', 0.055);
-senLabel('车顶激光雷达 ×1', 0, 2.10, 0.30, 0, LIDAR_Y + 0.06, LIDAR_Z, 'lidar');
+/* 坐标均由射线打网格实测（车头 +Z）：车顶最高 y≈1.517@z=-0.4，车顶前沿 z≈0.30/y≈1.45；
+   风挡斜面 y1.37→z0.47；前包围 y0.44 时 z 由中心 2.294 收到 x±0.65 处 2.142；后包围对称 */
 
-/* 前视双目（挡风上沿） */
-senDot(0, 1.40, 0.86, 'cam', 0.038);
-senLabel('前视双目摄像头', 0.06, 1.68, 1.24, 0.02, 1.44, 0.92, 'cam');
+/* 激光雷达：车顶前端正中（车顶面 y≈1.50） */
+senDot(0, LIDAR_Y + 0.05, LIDAR_Z, 'lidar', 0.050);
+senLabel('车顶激光雷达 ×1', 0, 1.93, LIDAR_Z, 0, LIDAR_Y + 0.05, LIDAR_Z, 'lidar');
 
-/* 侧后视（后视镜基座） */
+/* 前视双目：风挡上沿内侧，贴玻璃 y1.37/z0.47 */
+senDot(0, 1.37, 0.46, 'cam', 0.034);
+senLabel('前视双目摄像头', 0.05, 1.62, 0.86, 0, 1.38, 0.47, 'cam');
+
+/* 侧后视：后视镜壳下沿（镜壳外沿 x≈0.97 / y≈1.10 / z≈0.55） */
 [-1, 1].forEach(sx=>{
-  senDot(sx * 0.99, 1.04, 0.60, 'cam', 0.036);
+  senDot(sx * 0.93, 0.98, 0.58, 'cam', 0.032);
 });
-senLabel('侧后视 ×2', 2.18, 1.00, 0.42, 0.99, 1.04, 0.60, 'cam');
+senLabel('侧后视 ×2', 2.02, 1.08, 0.45, 0.93, 0.98, 0.58, 'cam');
 
-/* 环视（前唇 / 后唇 / 后视镜下） */
-senDot(0, 0.70, 2.24, 'cam', 0.034);
-senDot(0, 0.88, -2.24, 'cam', 0.034);
-senDot(-1.02, 0.86, 0.66, 'cam', 0.032);
-senDot(1.02, 0.86, 0.66, 'cam', 0.032);
+/* 环视 4 颗：前包围中部、后牌照上方、两侧后视镜下沿 */
+senDot(0, 0.75, 2.30, 'cam', 0.030);
+senDot(0, 0.72, -2.30, 'cam', 0.030);
+senDot(-0.92, 0.93, 0.55, 'cam', 0.028);
+senDot(0.92, 0.93, 0.55, 'cam', 0.028);
 
-/* 毫米波雷达（前包围 + 后角） */
-senDot(0, 0.52, 2.23, 'radar', 0.042);
-senDot(-0.90, 0.58, -2.20, 'radar', 0.038);
-senDot(0.90, 0.58, -2.20, 'radar', 0.038);
+/* 毫米波：前格栅正中（格栅面 z≈2.15）+ 两个后角 */
+senDot(0, 0.52, 2.16, 'radar', 0.040);
+senDot(-0.70, 0.56, -2.16, 'radar', 0.034);
+senDot(0.70, 0.56, -2.16, 'radar', 0.034);
 
-/* 超声波（前 6 / 后 6） */
-for(let i=0;i<6;i++){
-  const x = -0.86 + i * 0.344;
-  senDot(x, 0.46, 2.26, 'sonar', 0.030);
-  senDot(x, 0.50, -2.26, 'sonar', 0.030);
-}
+/* 超声波：前后包围各 6 颗，按实测弧面逐颗贴面（y=0.44） */
+[[-0.65, 2.148], [-0.39, 2.268], [-0.13, 2.296], [0.13, 2.296], [0.39, 2.268], [0.65, 2.148]].forEach(([x, z])=>{
+  senDot(x, 0.44, z, 'sonar', 0.026);
+});
+[[-0.65, -2.206], [-0.39, -2.265], [-0.13, -2.293], [0.13, -2.293], [0.39, -2.265], [0.65, -2.206]].forEach(([x, z])=>{
+  senDot(x, 0.44, z, 'sonar', 0.026);
+});
 
 /* 呼吸式脉动 */
 window.__updateSensorFx = (now)=>{
