@@ -21,7 +21,7 @@ model/cayenne.glb        车模（5.12 MB，11.2 万三角面，meshopt 压缩�
 assets/pdfindex.js       手册全文索引（gzip+base64，0.93 MB，含两本手册 4148 页文本）
 tools/pdf_index.py       重建索引：逐页抽文本 → 去重复字符 → gzip → base64
 tools/peek.py            抽查索引用：打印样例页、统计关键词命中页数
-PDF/                     原厂手册（Git LFS 管理，约 165 MB，克隆前先装 git-lfs）
+PDF/                     原厂手册（直接入库，约 165 MB，单文件均 < 100 MB）
   星途ET5电路图手册-V02-20251231.pdf    电路图手册 V02（66.8 MB）
   星途ET5维修手册-V01-20260212.pdf      维修手册 V01（94.5 MB）
 ```
@@ -67,7 +67,7 @@ python pack2.py     # 生成 et5.html（把 6 个库内联、GLB 转 base64、�
   - 维修手册粗体标题被抽成双重字符（`目目录录`、`DDTTCC代代码码`），按行统计相邻同字符比例（>35%）后整行折叠
   - 4.65 MB 纯文本 → gzip 0.68 MB → base64 0.93 MB，写在 `assets/pdfindex.js`，`pack2.py` 打包时内联进 `et5.html`
 - 运行时：`DecompressionStream('gzip')` 解压 → `JSON.parse` → 逐页 `indexOf`，全程前端完成，无后端、无网络请求
-- 「在 PDF 中打开第 N 页」：链接指向同级的 `PDF/<文件名>#page=N`。**只在本地或仓库内打开 et5.html 时可用**；GitHub Pages 不解析 Git LFS（会返回 133 字节的指针文件），所以线上版本只提供页内原文
+- 「在 PDF 中打开第 N 页」：链接指向同级的 `PDF/<文件名>#page=N`，**本地打开或 GitHub Pages 上都能跳到对应页**；面板打开时会先 `HEAD` 探测一次，拿不到真实 PDF（如豆包单页托管没有 PDF 目录）就自动隐藏该链接，只显示页内原文
 
 ## 外观定制
 
@@ -86,7 +86,7 @@ python pack2.py     # 生成 et5.html（把 6 个库内联、GLB 转 base64、�
   共 13 章：概览与保养、SQRH4J15 发动机、动力系统（发电机 / 32.66 kWh 动力电池 / 后驱三合一 / 充放电）、热管理、传动、制动、悬架、转向、电气设备、辅助驾驶、内饰、外饰、车身尺寸。
   第 10 章「辅助驾驶系统」直接对应本页的传感器布局：地平线 J6P 域控、讯飞 MDC510、伯特利 EQ6L，以及毫米波雷达、多功能前摄像头、长距激光雷达的拆装与标定位置。
 
-> 两个 PDF 合计约 165 MB，仓库用 **Git LFS** 跟踪 `PDF/*.pdf`：克隆后先 `git lfs install`；只想看网页效果、不需要手册时用 `GIT_LFS_SKIP_SMUDGE=1 git clone` 跳过下载。
+> 两个 PDF 合计约 165 MB，**直接入库而不走 LFS**：GitHub 单文件上限 100 MB，最大的维修手册 94.5 MB 仍在限内。这样 GitHub Pages 才能按 `application/pdf` 正常返回，网页里的「在 PDF 中打开第 N 页」才点得开（LFS 版本只会返回 133 字节指针，且仓库页显示 "Stored with Git LFS / Unable to render code block"）。代价是克隆体积偏大，只看网页可 `git clone --depth 1`。
 
 ## 智驾参数来源
 
