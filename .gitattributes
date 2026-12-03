@@ -1,0 +1,12 @@
+* text=auto
+
+*.html text eol=lf
+*.js   text eol=lf
+*.py   text eol=lf
+*.md   text eol=lf
+
+*.glb binary
+*.gltf binary
+*.png binary
+*.jpg binary
+*.woff2 binary

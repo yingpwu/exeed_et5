@@ -1,0 +1,1187 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>星途 ET5 · 3D 互动展厅</title>
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&family=Noto+Serif+SC:wght@600;900&display=swap" />
+<style>
+:root{
+  --bg:#07080b;
+  --ink:#e9edf3;
+  --dim:rgba(233,237,243,.55);
+  --faint:rgba(233,237,243,.28);
+  --accent:#a98be0;
+  --accent2:#6fd8e8;
+  --line:rgba(255,255,255,.10);
+  --panel:rgba(12,14,19,.55);
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;}
+body{
+  background:
+    radial-gradient(1200px 800px at 62% 18%, #1b2030 0%, #101319 42%, #07080b 78%),
+    #07080b;
+  color:var(--ink);
+  font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  overflow:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+#stage{position:fixed;inset:0;}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none;}
+
+/* ---------- 顶部 ---------- */
+.topbar{
+  position:sticky;top:0;z-index:30;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:22px 34px 0;pointer-events:none;
+}
+.brand{display:flex;align-items:baseline;gap:14px;pointer-events:auto;}
+.brand b{font-family:"Noto Serif SC",serif;font-size:15px;letter-spacing:.34em;font-weight:900;}
+.brand span{font-size:11px;letter-spacing:.28em;color:var(--faint);text-transform:uppercase;}
+.topbar .right{display:flex;align-items:center;gap:16px;}
+.status{display:flex;align-items:center;gap:8px;font-size:11px;letter-spacing:.18em;color:var(--dim);}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--accent2);box-shadow:0 0 12px var(--accent2);animation:pulse 2.4s infinite;}
+@keyframes pulse{0%,100%{opacity:.35}50%{opacity:1}}
+
+/* ---------- 左侧主文案 ---------- */
+.hero{
+  position:fixed;left:56px;top:132px;z-index:20;max-width:340px;
+  pointer-events:none;
+}
+.kicker{font-size:11px;letter-spacing:.32em;color:var(--faint);margin-bottom:18px;}
+.title{font-family:"Noto Serif SC",serif;font-size:34px;line-height:1.24;font-weight:900;letter-spacing:.06em;}
+.title em{display:block;font-style:normal;font-size:68px;letter-spacing:.12em;margin-top:2px;
+  background:linear-gradient(120deg,#fff 10%,#cbb6ee 60%,#8fb6c9 100%);-webkit-background-clip:text;background-clip:text;color:transparent;}
+.sub{margin-top:16px;font-size:13px;line-height:1.9;color:var(--dim);max-width:290px;}
+.specs{margin-top:26px;display:grid;grid-template-columns:1fr 1fr;gap:14px 18px;max-width:320px;}
+.spec{position:relative;padding-top:9px;border-top:1px solid var(--line);}
+.spec i{position:absolute;top:-1px;left:0;width:22px;height:2px;background:var(--accent);opacity:.8;}
+.spec u{display:block;font-size:9.5px;letter-spacing:.22em;color:var(--faint);text-decoration:none;margin-bottom:5px;}
+.spec b{font-size:15px;font-weight:500;letter-spacing:.04em;}
+.spec b small{font-size:10px;color:var(--dim);margin-left:3px;}
+
+/* ---------- 右侧控制面板 ---------- */
+.panel{
+  position:fixed;right:34px;top:112px;z-index:22;width:236px;
+  display:flex;flex-direction:column;gap:14px;
+}
+.card{
+  background:var(--panel);border:1px solid var(--line);border-radius:14px;
+  padding:14px 16px 15px;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+}
+.card h4{font-size:10px;font-weight:500;letter-spacing:.26em;color:var(--faint);margin-bottom:12px;}
+.swatches{display:flex;gap:10px;flex-wrap:wrap;}
+.sw{position:relative;width:32px;height:32px;border-radius:50%;border:1px solid rgba(255,255,255,.18);cursor:pointer;transition:transform .25s,box-shadow .25s;}
+.sw:hover{transform:translateY(-2px) scale(1.06);}
+.sw.on{box-shadow:0 0 0 2px rgba(255,255,255,.9), 0 0 22px rgba(169,139,224,.55);}
+.colorname{margin-top:11px;font-size:12px;color:var(--dim);letter-spacing:.1em;}
+.colorname b{color:var(--ink);font-weight:500;}
+.views{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.views button{
+  font:inherit;font-size:11.5px;color:var(--dim);background:rgba(255,255,255,.045);
+  border:1px solid var(--line);border-radius:9px;padding:9px 0;cursor:pointer;letter-spacing:.08em;
+  transition:.2s;
+}
+.views button:hover{color:var(--ink);border-color:rgba(255,255,255,.3);background:rgba(255,255,255,.09);}
+.toggles{display:flex;flex-direction:column;gap:2px;}
+.toggle{display:flex;align-items:center;justify-content:space-between;padding:7px 0;cursor:pointer;}
+.toggle span{font-size:11.5px;color:var(--dim);letter-spacing:.06em;}
+.toggle .track{width:34px;height:17px;border-radius:20px;background:rgba(255,255,255,.11);position:relative;transition:.25s;}
+.toggle .track::after{content:"";position:absolute;top:2px;left:2px;width:13px;height:13px;border-radius:50%;background:rgba(255,255,255,.7);transition:.25s;}
+.toggle.on .track{background:rgba(169,139,224,.55);}
+.toggle.on .track::after{left:19px;background:#fff;box-shadow:0 0 10px rgba(169,139,224,.9);}
+.toggle.on span{color:var(--ink);}
+
+/* ---------- 底部功能条 ---------- */
+.features{
+  position:fixed;left:56px;bottom:38px;z-index:21;display:flex;gap:10px;flex-wrap:wrap;max-width:520px;
+}
+.chip{
+  font-size:11px;letter-spacing:.1em;color:var(--dim);
+  border:1px solid var(--line);border-radius:30px;padding:8px 15px;background:rgba(255,255,255,.03);
+  cursor:pointer;transition:.22s;display:flex;align-items:center;gap:7px;
+}
+.chip:hover{color:var(--ink);border-color:rgba(169,139,224,.7);background:rgba(169,139,224,.12);}
+.chip.on{color:#fff;border-color:rgba(169,139,224,.9);background:rgba(169,139,224,.2);}
+.chip s{width:4px;height:4px;border-radius:50%;background:var(--accent);text-decoration:none;}
+
+/* ---------- 长按提示 ---------- */
+.hint{
+  position:fixed;right:34px;bottom:38px;z-index:21;display:flex;align-items:center;gap:10px;
+  font-size:11px;letter-spacing:.16em;color:var(--faint);
+}
+.hint .ring{width:26px;height:26px;border-radius:50%;border:1px solid rgba(255,255,255,.25);display:grid;place-items:center;}
+.hint .ring i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.5);transition:.2s;}
+body.driving .hint .ring i{background:var(--accent2);box-shadow:0 0 14px var(--accent2);}
+body.driving .hint{color:var(--accent2);}
+
+/* ---------- 热点标注 ---------- */
+.hotspots{position:fixed;inset:0;z-index:19;pointer-events:none;}
+.hotspots{transition:opacity .3s;}
+body.sense .hotspots{opacity:0;}
+.sensorcard{position:fixed;left:50%;top:58px;transform:translate(-50%,-10px);z-index:21;
+  display:flex;align-items:center;gap:16px;padding:9px 18px;border-radius:999px;
+  background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  opacity:0;pointer-events:none;transition:opacity .35s,transform .35s;white-space:nowrap;}
+.sensorcard.on{opacity:1;transform:translate(-50%,0);pointer-events:auto;}
+.sensorcard h4{font-size:10px;font-weight:500;letter-spacing:.26em;color:var(--faint);}
+.srow{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--dim);letter-spacing:.04em;}
+.srow i{width:6px;height:6px;border-radius:50%;flex:none;}
+.srow b{color:var(--ink);font-weight:500;}
+.sensorcard p{font-size:10.5px;color:rgba(233,237,243,.42);letter-spacing:.06em;padding-left:16px;border-left:1px solid var(--line);}
+.hs{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;cursor:pointer;
+   display:flex;align-items:center;gap:9px;opacity:0;transition:opacity .25s;}
+.hs .hs-dot{width:9px;height:9px;border-radius:50%;border:1px solid rgba(255,255,255,.8);
+   background:rgba(255,255,255,.12);box-shadow:0 0 0 5px rgba(255,255,255,.06);flex:none;}
+.hs .hs-dot::after{content:"";position:absolute;width:9px;height:9px;border-radius:50%;border:1px solid rgba(255,255,255,.5);animation:hsPulse 2.6s infinite;}
+@keyframes hsPulse{0%{transform:scale(1);opacity:.7}70%{transform:scale(2.8);opacity:0}100%{opacity:0}}
+.hs .hs-txt{white-space:nowrap;font-size:10.5px;letter-spacing:.12em;color:rgba(255,255,255,.9);
+   background:rgba(8,10,14,.55);border:1px solid rgba(255,255,255,.14);border-radius:20px;padding:5px 11px;backdrop-filter:blur(8px);}
+.hs:hover .hs-txt{border-color:rgba(169,139,224,.8);color:#fff;}
+
+/* ---------- 加载 ---------- */
+#loader{
+  position:fixed;inset:0;z-index:60;background:radial-gradient(1000px 700px at 50% 40%,#15181f,#06070a 70%);
+  display:grid;place-items:center;transition:opacity .7s ease,visibility .7s;
+}
+#loader.hide{opacity:0;visibility:hidden;}
+.ld-inner{text-align:center;width:min(78vw,420px);}
+.ld-mark{font-family:"Noto Serif SC",serif;font-size:12px;letter-spacing:.42em;color:var(--faint);margin-bottom:22px;}
+.ld-title{font-family:"Noto Serif SC",serif;font-size:30px;letter-spacing:.16em;font-weight:900;}
+.ld-sub{font-size:11px;letter-spacing:.24em;color:var(--faint);margin-top:12px;}
+.ld-bar{height:1px;background:rgba(255,255,255,.12);margin-top:34px;position:relative;overflow:hidden;}
+.ld-bar i{position:absolute;left:0;top:0;height:100%;width:0%;background:linear-gradient(90deg,var(--accent),var(--accent2));box-shadow:0 0 12px rgba(169,139,224,.8);transition:width .4s;}
+.ld-pct{font-size:10px;letter-spacing:.2em;color:var(--faint);margin-top:12px;}
+
+/* ---------- 移动端 ---------- */
+@media (max-width:900px){
+  .hero{left:22px;top:92px;max-width:260px;}
+  .title{font-size:22px;} .title em{font-size:42px;}
+  .specs{grid-template-columns:1fr 1fr;gap:10px 12px;margin-top:18px;max-width:250px;}
+  .spec b{font-size:12px;}
+  .sub{font-size:11.5px;max-width:230px;}
+  .panel{right:14px;top:auto;bottom:78px;width:180px;gap:8px;max-height:56vh;overflow:auto;}
+  .card{padding:11px 12px;border-radius:12px;}
+  .sw{width:26px;height:26px;}
+  .features{left:22px;bottom:16px;max-width:calc(100% - 44px);gap:7px;}
+  .hint{right:16px;bottom:auto;top:56px;}
+  .topbar{padding:16px 22px 0;}
+  .brand span{display:none;}
+}
+</style>
+</head>
+<body>
+
+<div id="stage"></div>
+
+<div class="topbar">
+  <div class="brand"><b>EXEED</b><span>ET5 · Interactive 3D</span></div>
+  <div class="right">
+    <div class="status"><i class="dot"></i><span>REAL-TIME RENDER</span></div>
+  </div>
+</div>
+
+<div class="hero">
+  <div class="kicker">星途 · 中型增程 SUV</div>
+  <h1 class="title">自然恒韵<em>ET5</em></h1>
+  <p class="sub">封闭式前脸、分体式日行灯与双光带贯穿式尾灯，把「自然永恒之美」收敛成干净的体块。车顶单颗激光雷达，是这套设计里唯一的“技术显性”。<br><em style="font-style:normal;display:block;margin-top:12px;color:rgba(233,237,243,.74);font-size:11px;line-height:1.9;max-width:286px;">猎鹰 700 · 地平线征程 6P · 560 TOPS<br>车顶 1 颗激光雷达 + 车外 9 颗摄像头（前视双目）<br>+ 3 颗毫米波雷达 + 12 颗超声波雷达，共 27 颗<br>支持城市 / 高速领航辅助与记忆泊车</em></p>
+  <div class="specs">
+    <div class="spec"><i></i><u>车身尺寸</u><b>4780<small>mm</small></b></div>
+    <div class="spec"><i></i><u>车宽 / 高</u><b>1890 / 1725<small>mm</small></b></div>
+    <div class="spec"><i></i><u>轴距</u><b>2800<small>mm</small></b></div>
+    <div class="spec"><i></i><u>轮毂</u><b>20<small>英寸 · 多辐</small></b></div>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="card">
+    <h4>车漆 / PAINT</h4>
+    <div class="swatches" id="swatches"></div>
+    <div class="colorname">当前：<b id="colorName">月岩灰</b></div>
+  </div>
+  <div class="card">
+    <h4>视角 / VIEW</h4>
+    <div class="views">
+      <button data-view="front">前脸 45°</button>
+      <button data-view="side">正侧</button>
+      <button data-view="rear">尾部 45°</button>
+      <button data-view="top">俯视</button>
+    </div>
+  </div>
+  <div class="card">
+    <h4>交互 / CONTROL</h4>
+    <div class="toggles">
+      <div class="toggle on" data-toggle="rotate"><span>自动环绕</span><div class="track"></div></div>
+      <div class="toggle on" data-toggle="lights"><span>灯光点亮</span><div class="track"></div></div>
+      <div class="toggle" data-toggle="lidar"><span>雷达视野</span><div class="track"></div></div>
+      <div class="toggle" data-toggle="sensor"><span>传感器布局</span><div class="track"></div></div>
+      <div class="toggle" data-toggle="roof"><span>车顶粒子溶解 · 看内饰</span><div class="track"></div></div>
+      <div class="toggle" data-toggle="drive"><span>行车演示</span><div class="track"></div></div>
+    </div>
+  </div>
+</div>
+
+<div class="features" id="features">
+  <div class="chip" data-view="front"><s></s>前脸灯组</div>
+  <div class="chip" data-view="rear"><s></s>尾部灯带</div>
+  <div class="chip" data-view="top"><s></s>车顶激光雷达</div>
+  <div class="chip" data-view="side"><s></s>20 英寸轮毂</div>
+</div>
+
+
+<div class="hotspots" id="hotspots"></div>
+
+<div class="sensorcard" id="sensorCard">
+  <h4>传感器</h4>
+  <div class="srow"><i style="background:#7fe6ff;box-shadow:0 0 10px #7fe6ff"></i><b>1×</b><span>激光雷达</span></div>
+  <div class="srow"><i style="background:#a98be0;box-shadow:0 0 10px #a98be0"></i><b>9×</b><span>摄像头</span></div>
+  <div class="srow"><i style="background:#ffc46b;box-shadow:0 0 10px #ffc46b"></i><b>3×</b><span>毫米波</span></div>
+  <div class="srow"><i style="background:#7fe0a6;box-shadow:0 0 10px #7fe0a6"></i><b>12×</b><span>超声波</span></div>
+  <p>猎鹰 700 · 征程 6P · 560 TOPS · 共 27 颗</p>
+</div>
+
+<div id="loader">
+  <div class="ld-inner">
+    <div class="ld-mark">EXEED · ET5</div>
+    <div class="ld-title">星途 ET5</div>
+    <div class="ld-sub">INTERACTIVE 3D · LOADING</div>
+    <div class="ld-bar"><i id="ldBar"></i></div>
+    <div class="ld-pct" id="ldPct">0%</div>
+  </div>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "./assets/three.module.js",
+    "three/addons/": "./assets/addons/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+
+const lerp = (a,b,t)=>a+(b-a)*t;
+const clamp = (v,a,b)=>Math.min(b,Math.max(a,v));
+
+/* =========================================================
+   渲染器 / 场景 / 相机
+   ========================================================= */
+const stage = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({antialias:true, alpha:true, powerPreference:'high-performance'});
+renderer.localClippingEnabled = true;
+/* 车顶裁剪面：法线朝下，constant 即保留的最高高度（初始 100 = 不裁） */
+const roofPlane = new THREE.Plane(new THREE.Vector3(0,-1,0), 100);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.02;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+stage.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(36, window.innerWidth/window.innerHeight, 0.1, 120);
+camera.position.set(5.55, 2.25, 6.50);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 0.78, 0);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.minDistance = 3.2;
+controls.maxDistance = 16;
+controls.minPolarAngle = 0.12;
+controls.maxPolarAngle = Math.PI/2 - 0.03;
+controls.autoRotate = true;
+controls.autoRotateSpeed = 0.45;
+controls.enablePan = false;
+controls.update();
+
+const pmrem = new THREE.PMREMGenerator(renderer);
+pmrem.compileEquirectangularShader();
+const envRT = pmrem.fromScene(new RoomEnvironment(), 0.04);
+scene.environment = envRT.texture;
+
+/* =========================================================
+   灯光
+   ========================================================= */
+scene.add(new THREE.HemisphereLight(0xc6d8ff, 0x10131a, 0.42));
+
+const key = new THREE.DirectionalLight(0xffffff, 2.5);
+key.position.set(4.5, 8, 4.5);
+key.castShadow = true;
+key.shadow.mapSize.set(1024, 1024);
+key.shadow.camera.left = -6;
+key.shadow.camera.right = 6;
+key.shadow.camera.top = 6;
+key.shadow.camera.bottom = -6;
+key.shadow.camera.near = 0.5;
+key.shadow.camera.far = 24;
+key.shadow.bias = -0.0012;
+key.shadow.normalBias = 0.02;
+scene.add(key);
+
+const rim = new THREE.DirectionalLight(0x9fc3ff, 1.6);
+rim.position.set(-5.5, 3.4, -6.5);
+scene.add(rim);
+
+const fill = new THREE.DirectionalLight(0xffffff, 0.55);
+fill.position.set(-3.5, 2.2, 5.5);
+scene.add(fill);
+
+/* =========================================================
+   地面
+   ========================================================= */
+const gCan = document.createElement('canvas');
+gCan.width = gCan.height = 512;
+const gctx = gCan.getContext('2d');
+const grd = gctx.createRadialGradient(256,256,40,256,256,256);
+grd.addColorStop(0,'rgba(58,66,84,0.95)');
+grd.addColorStop(0.45,'rgba(30,35,45,0.85)');
+grd.addColorStop(1,'rgba(6,7,10,0)');
+gctx.fillStyle = grd;
+gctx.beginPath(); gctx.arc(256,256,256,0,Math.PI*2); gctx.fill();
+const floorTex = new THREE.CanvasTexture(gCan);
+floorTex.colorSpace = THREE.SRGBColorSpace;
+
+const ground = new THREE.Mesh(
+  new THREE.CircleGeometry(9.5, 64),
+  new THREE.MeshBasicMaterial({map:floorTex, transparent:true, depthWrite:false})
+);
+ground.rotation.x = -Math.PI/2;
+scene.add(ground);
+
+const shadowPlane = new THREE.Mesh(
+  new THREE.PlaneGeometry(14, 14),
+  new THREE.MeshBasicMaterial({color:0x000000, transparent:true, opacity:0.0})
+);
+shadowPlane.rotation.x = -Math.PI/2;
+shadowPlane.position.y = 0.002;
+shadowPlane.receiveShadow = true;
+scene.add(shadowPlane);
+
+/* =========================================================
+   车模加载
+   ========================================================= */
+const car = new THREE.Group();
+scene.add(car);
+
+const paintMats = [];
+const lightMats = [];
+let mixer = null, wheelAction = null, carLoaded = false;
+
+async function getModelBuffer(){
+  if(window.__MODEL_B64){
+    const bin = atob(window.__MODEL_B64);
+    const arr = new Uint8Array(bin.length);
+    for(let i=0;i<bin.length;i++) arr[i] = bin.charCodeAt(i);
+    return arr.buffer;
+  }
+  const res = await fetch('./model/cayenne.glb');
+  return await res.arrayBuffer();
+}
+
+function normalizeMaterial(mat){
+  if(!mat) return mat;
+  if(/glass|windows/i.test(mat.name || '')){
+    const g = new THREE.MeshPhysicalMaterial({
+      color:0x0d1319, metalness:0.05, roughness:0.04,
+      transparent:true, opacity:0.92, envMapIntensity:1.8,
+      side:THREE.DoubleSide
+    });
+    g.name = 'glass';
+    return g;
+  }
+  return mat;
+}
+
+(async ()=>{
+  const buf = await getModelBuffer();
+  const loader = new GLTFLoader();
+  loader.setMeshoptDecoder(MeshoptDecoder);
+  loader.parse(buf, '', gltf=>{
+    const root = gltf.scene;
+    root.updateWorldMatrix(true, true);
+
+    let box = new THREE.Box3().setFromObject(root);
+    let size = box.getSize(new THREE.Vector3());
+    if(size.x > size.z){ root.rotation.y = Math.PI * 0.5; root.updateMatrixWorld(true); box = new THREE.Box3().setFromObject(root); size = box.getSize(new THREE.Vector3()); }
+    const k = 4.62 / Math.max(size.z, 0.001);
+    root.scale.multiplyScalar(k);
+    root.updateMatrixWorld(true);
+    box = new THREE.Box3().setFromObject(root);
+    size = box.getSize(new THREE.Vector3());
+    const center = box.getCenter(new THREE.Vector3());
+    root.position.set(-center.x, -box.min.y, -center.z);
+    root.updateMatrixWorld(true);
+
+    root.traverse(o=>{
+      if(o.isMesh){
+        o.castShadow = true;
+        o.receiveShadow = false;
+        const src = Array.isArray(o.material) ? o.material : [o.material];
+        const out = src.map(m=>{
+          let mat = normalizeMaterial(m);
+          if(/carpaint|paint|kuzov/i.test(mat.name || '')){ paintMats.push(mat); }
+          if(/red_light|light|emission/i.test(mat.name || '')){
+            if(/red_light/i.test(mat.name || '')) mat.emissive = new THREE.Color(0xd81212);
+            else mat.emissive = new THREE.Color(0xcfe2ff);
+            lightMats.push(mat);
+          }
+          if(/rubber|black/i.test(mat.name || '')){ mat.roughness = 0.85; mat.metalness = 0.05; }
+          if(/chrome|iron_alloy|metall|mirror|miror/i.test(mat.name || '')){ mat.metalness = 1.0; mat.roughness = 0.18; mat.envMapIntensity = 1.5; }
+          if(/wheel|rim/i.test(mat.name || '')){ mat.map = null; mat.color = new THREE.Color(0x9fa4a8); mat.metalness = 0.95; mat.roughness = 0.32; mat.envMapIntensity = 1.2; }
+          return mat;
+        });
+        o.material = Array.isArray(o.material) ? out : out[0];
+        (Array.isArray(o.material) ? o.material : [o.material]).forEach(m=>{
+          m.clippingPlanes = [roofPlane];
+          m.clipShadows = false;
+        });
+      }
+    });
+    car.add(root);
+
+    /* hideCrestPass：隐掉原厂盾徽薄片（烤不进车漆的独立小块），保留自绘贴片 */
+    car.updateMatrixWorld(true);
+    (function(){
+      const b = new THREE.Box3(), c = new THREE.Vector3(), z = new THREE.Vector3();
+      car.traverse(o=>{
+        if(!o.isMesh || o.userData.decal) return;
+        b.setFromObject(o); b.getCenter(c); b.getSize(z);
+        const mname = Array.isArray(o.material) ? o.material[0].name : o.material.name;
+        const isBadgeMat = /Badge/i.test(mname || '') || /badge/i.test(o.name || '') || /ManufacturerPlate/i.test(mname || '');
+        if(isBadgeMat || (Math.abs(c.x) < 0.15 && c.y > 0.92 && c.y < 1.05 && c.z > 1.95 && c.z < 2.08
+           && z.x < 0.55 && z.y < 0.14 && z.z < 0.30)){ o.visible = false; }
+      });
+    })();
+
+    /* 品牌标识：车头 EXEED 字标 + 引擎盖 EXEED 徽标（覆盖原厂车标） */
+    const mkTex = (draw, w, h)=>{
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const g = c.getContext('2d'); g.clearRect(0,0,w,h);
+      draw(g, w, h);
+      const t = new THREE.CanvasTexture(c);
+      t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+      return t;
+    };
+    const alignToNormal = (obj, n)=>{
+      obj.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1), n.clone().normalize());
+    };
+    const addDecal = (tex, w, h, pos, normal)=>{
+      const m = new THREE.Mesh(
+        new THREE.PlaneGeometry(w, h),
+        new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false })
+      );
+      m.position.copy(pos).addScaledVector(normal.clone().normalize(), 0.006);
+      alignToNormal(m, normal);
+      m.renderOrder = 3; m.userData.decal = true;
+      car.add(m);
+      return m;
+    };
+
+    /* 车头横向字标 */
+    const wordTex = mkTex((g,w,h)=>{
+      g.font = '600 108px "Noto Serif SC", Georgia, serif';
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.letterSpacing = '22px';
+      g.fillStyle = '#d9dde2';
+      g.shadowColor = 'rgba(0,0,0,0.45)'; g.shadowBlur = 8; g.shadowOffsetY = 2;
+      g.fillText('EXEED', w/2, h/2 + 4);
+    }, 1024, 256);
+    /* 引擎盖前缘：仅 EXEED 字母（无底板），覆盖原厂徽标 */
+    const letterTex = mkTex((g,w,h)=>{
+      g.font = '600 150px "Noto Serif SC", Georgia, serif';
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.letterSpacing = '30px';
+      g.fillStyle = '#f4f7fa';
+      g.shadowColor = 'rgba(0,0,0,0.42)'; g.shadowBlur = 6; g.shadowOffsetY = 2;
+      g.fillText('EXEED', w/2 + 15, h/2 + 6);
+    }, 1024, 256);
+    /* 后牌照：抹掉原厂 Cayenne 牌照，换成 EXEED ET5 铭牌 */
+    const plateTex = mkTex((g,w,h)=>{
+      g.translate(w, h); g.rotate(Math.PI);   /* 贴片法线朝后，纹理旋转 180° 才正立 */
+      g.fillStyle = '#f4f6f8'; g.fillRect(0,0,w,h);
+      g.strokeStyle = 'rgba(20,24,30,0.35)'; g.lineWidth = 8; g.strokeRect(6,6,w-12,h-12);
+      g.fillStyle = '#e9edf2'; g.fillRect(10, 10, w*0.17, h-20);   /* 左侧新能源标识块 */
+      g.fillStyle = '#3aa76d'; g.font = '700 62px "Noto Sans SC", sans-serif';
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText('EV', 10 + w*0.085, h/2 + 2);
+      g.fillStyle = '#1b2027'; g.font = '700 132px "Noto Sans SC", sans-serif';
+      g.letterSpacing = '10px';
+      g.fillText('ET5', w*0.60, h/2 + 4);
+    }, 1024, 288);
+    addDecal(plateTex, 0.425, 0.120, new THREE.Vector3(0, 0.557, -2.2725), new THREE.Vector3(0, 0.18, -0.98));
+
+    addDecal(letterTex, 0.54, 0.135, new THREE.Vector3(0, 0.855, 2.150), new THREE.Vector3(0, 0.87, 0.49));
+
+
+    /* =====================================================
+       车顶粒子溶解：只切车顶蒙皮，粒子从顶面飘散
+       ===================================================== */
+    const ROOF_CUT_Y = 1.40;          /* 只切到车顶蒙皮以下 */
+    const roofFx = { prog: 0, dir: 0, open: false, points: null, base: null, seed: null };
+
+    (function buildRoofParticles(){
+      car.updateMatrixWorld(true);
+      const pts = [], v = new THREE.Vector3();
+      car.traverse(o=>{
+        if(!o.isMesh || !o.geometry || !o.geometry.attributes.position) return;
+        if(o.userData.decal) return;
+        const pos = o.geometry.attributes.position;
+        const step = Math.max(1, Math.floor(pos.count / 900));
+        for(let i = 0; i < pos.count; i += step){
+          v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld);
+          if(v.y > ROOF_CUT_Y - 0.02 && v.y < 2.2 && Math.abs(v.z) < 2.35 && Math.abs(v.x) < 1.05){
+            pts.push(v.x, v.y, v.z);
+            if(pts.length > 3*2600) break;
+          }
+        }
+      });
+      const n = pts.length / 3;
+      if(!n) return;
+      const base = new Float32Array(pts);
+      const seed = new Float32Array(n);
+      for(let i = 0; i < n; i++){
+        seed[i] = Math.random();
+        /* 轻微抖动，避免点阵感 */
+        base[i*3]   += (Math.random() - 0.5) * 0.035;
+        base[i*3+1] += (Math.random() - 0.5) * 0.025;
+        base[i*3+2] += (Math.random() - 0.5) * 0.035;
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pts), 3));
+
+      /* 柔和圆点贴图 */
+      const c = document.createElement('canvas'); c.width = c.height = 64;
+      const g2 = c.getContext('2d');
+      const grd = g2.createRadialGradient(32, 32, 0, 32, 32, 32);
+      grd.addColorStop(0, 'rgba(255,255,255,1)');
+      grd.addColorStop(0.35, 'rgba(226,214,255,0.85)');
+      grd.addColorStop(1, 'rgba(180,150,240,0)');
+      g2.fillStyle = grd; g2.fillRect(0, 0, 64, 64);
+      const spr = new THREE.CanvasTexture(c); spr.colorSpace = THREE.SRGBColorSpace;
+
+      const mat = new THREE.PointsMaterial({
+        size: 0.045, map: spr, color: 0xd9c8ff, transparent: true, opacity: 0,
+        depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true
+      });
+      const points = new THREE.Points(geo, mat);
+      points.frustumCulled = false;
+      points.visible = false;
+      points.renderOrder = 4;
+      car.add(points);
+
+      roofFx.points = points;
+      roofFx.base = base;
+      roofFx.seed = seed;
+    })();
+
+    function setRoofOpen(v){
+      if(roofFx.open === v) return;
+      roofFx.open = v;
+      roofFx.dir = v ? 1 : -1;
+      if(roofFx.points) roofFx.points.visible = true;
+      if(v && lidarFov) lidarFov.visible = false;
+      else if(lidarFov) lidarFov.visible = state.lidar;
+
+      const vf = VIEWS.front;
+      tween = {p0:camera.position.clone(), t0:controls.target.clone(),
+        p1:v ? new THREE.Vector3(3.05, 4.55, 5.55) : new THREE.Vector3(...vf.p),
+        t1:v ? new THREE.Vector3(0, 0.86, -0.12) : new THREE.Vector3(...vf.t),
+        start:performance.now(), dur:1200};
+    }
+
+    function updateRoofFx(dt){
+      if(!roofFx.dir) return;
+      roofFx.prog = Math.max(0, Math.min(1, roofFx.prog + roofFx.dir * dt / 1.05));
+      const p = roofFx.prog;
+      const e = p<0.5 ? 4*p*p*p : 1 - Math.pow(-2*p+2,3)/2;
+
+      /* 裁剪面：只切车顶，随时序下压 */
+      const k = Math.max(0, Math.min(1, (e - 0.05) / 0.7));
+      roofPlane.constant = 2.20 + (ROOF_CUT_Y - 2.20) * k;
+
+      const pts = roofFx.points;
+      if(pts){
+        const pos = pts.geometry.attributes.position;
+        const arr = pos.array, base = roofFx.base, sd = roofFx.seed;
+        const rise = e;
+        for(let i = 0; i < sd.length; i++){
+          const s = sd[i];
+          const up = (0.22 + s * 0.85) * rise;
+          const sway = 0.10 * rise * (0.4 + s);
+          arr[i*3]     = base[i*3]     + Math.sin(s * 21.3 + rise * 5.2) * sway;
+          arr[i*3+1]   = base[i*3+1]   + up;
+          arr[i*3+2]   = base[i*3+2]   + Math.cos(s * 17.7 + rise * 4.6) * sway;
+        }
+        pos.needsUpdate = true;
+        pts.material.opacity = Math.sin(Math.min(1, p * 1.15) * Math.PI) * 0.95;
+        pts.material.size = 0.03 + 0.02 * (1 - Math.abs(p - 0.5) * 2);
+        pts.visible = pts.material.opacity > 0.01;
+      }
+
+      if((roofFx.dir > 0 && p >= 1) || (roofFx.dir < 0 && p <= 0)){
+        roofFx.dir = 0;
+        if(pts && p <= 0){ pts.visible = false; pts.material.opacity = 0; }
+        if(pts && p >= 1){ pts.visible = false; }
+      }
+    }
+    window.__roofProg = ()=>roofFx.prog;
+    window.__setRoofOpen = setRoofOpen;
+    window.__updateRoofFx = updateRoofFx;
+
+    window.__crest = (hide)=>{
+      const b=new THREE.Box3(); const out=[];
+      car.traverse(o=>{ if(o.isMesh){ b.setFromObject(o); const c=b.getCenter(new THREE.Vector3()), z=b.getSize(new THREE.Vector3());
+        if(Math.abs(c.x)<0.30 && c.y>0.85 && c.y<1.10 && c.z>1.85 && c.z<2.25){
+          out.push({mat:(Array.isArray(o.material)?o.material.map(m=>m.name).join('|'):o.material.name), vis:o.visible,
+            c:[+c.x.toFixed(2),+c.y.toFixed(2),+c.z.toFixed(2)], s:[+z.x.toFixed(2),+z.y.toFixed(2),+z.z.toFixed(2)]});
+          if(hide && z.y < 0.09 && z.x < 0.55) o.visible = false;
+        } }});
+      return out;
+    };
+    window.__hoodlist = ()=>{
+      const b=new THREE.Box3(); const out=[];
+      car.traverse(o=>{ if(o.isMesh){ b.setFromObject(o); const c=b.getCenter(new THREE.Vector3()), z=b.getSize(new THREE.Vector3());
+        if(c.z>1.85 && c.y>0.78 && c.y<1.12 && z.x<0.9){
+          out.push({n:o.name, mat:(Array.isArray(o.material)?o.material.map(m=>m.name).join('|'):o.material.name), vis:o.visible,
+            c:[+c.x.toFixed(2),+c.y.toFixed(2),+c.z.toFixed(2)], s:[+z.x.toFixed(2),+z.y.toFixed(2),+z.z.toFixed(2)]});
+        } }});
+      return out;
+    };
+    window.__pick = (sx, sy)=>{
+      const r = renderer.domElement.getBoundingClientRect();
+      const nx = ((sx - r.left)/r.width)*2 - 1, ny = -((sy - r.top)/r.height)*2 + 1;
+      const rc = new THREE.Raycaster(); rc.setFromCamera(new THREE.Vector2(nx, ny), camera);
+      return rc.intersectObject(car, true).slice(0,4).map(h=>({n:h.object.name, mat:(Array.isArray(h.object.material)?h.object.material.map(m=>m.name).join('|'):h.object.material.name), d:+h.distance.toFixed(2), p:[+h.point.x.toFixed(2),+h.point.y.toFixed(2),+h.point.z.toFixed(2)]}));
+    };
+    window.__mats = ()=>{
+      const m={};
+      car.traverse(o=>{ if(o.isMesh){ (Array.isArray(o.material)?o.material:[o.material]).forEach(x=>{
+        const k=(x.name||'(unnamed)');
+        m[k]=m[k]||{count:0, vis:0, objs:[]};
+        m[k].count++; if(o.visible) m[k].vis++; if(m[k].objs.length<3) m[k].objs.push({n:o.name, vis:o.visible});
+      }); }});
+      return m;
+    };
+    window.__hideMat = (kw)=>{
+      let n=0;
+      car.traverse(o=>{ if(o.isMesh){ const ms=Array.isArray(o.material)?o.material:[o.material];
+        if(ms.some(x=>new RegExp(kw,'i').test(x.name||''))){ o.visible=false; n++; } }});
+      return n;
+    };
+    window.__rayRear = (y, x)=>{
+      const rc = new THREE.Raycaster(new THREE.Vector3(x||0, y, -3.4), new THREE.Vector3(0,0,1));
+      const h = rc.intersectObject(car, true).filter(i=>i.face && !i.object.userData.decal)[0];
+      if(!h) return null;
+      const n = h.face.normal.clone().transformDirection(h.object.matrixWorld);
+      return {p:[+h.point.x.toFixed(3),+h.point.y.toFixed(3),+h.point.z.toFixed(3)], n:[+n.x.toFixed(2),+n.y.toFixed(2),+n.z.toFixed(2)], n2:(Array.isArray(h.object.material)?h.object.material[0].name:h.object.material.name)};
+    };
+    window.__car = car;
+    window.__hood = ()=>{
+      const out=[]; const b=new THREE.Box3();
+      car.traverse(o=>{ if(o.isMesh && o.visible){ b.setFromObject(o); const sz=b.getSize(new THREE.Vector3()); const c=b.getCenter(new THREE.Vector3());
+        if(sz.x<0.5 && sz.z<0.5 && c.y>0.9 && c.z>1.3) out.push({mat:(Array.isArray(o.material)?o.material[0].name:o.material.name), c:[+c.x.toFixed(2),+c.y.toFixed(2),+c.z.toFixed(2)], s:[+sz.x.toFixed(2),+sz.y.toFixed(2),+sz.z.toFixed(2)]}); }});
+      return out;
+    };
+    window.__front = ()=>{
+      const out=[]; const b=new THREE.Box3();
+      car.traverse(o=>{ if(o.isMesh){ b.setFromObject(o); const sz=b.getSize(new THREE.Vector3()); const c=b.getCenter(new THREE.Vector3());
+        if(Math.abs(c.x)<0.35 && c.y>0.85 && c.y<1.15 && c.z>1.4) out.push({mat:(Array.isArray(o.material)?o.material.map(m=>m.name).join('|'):o.material.name), vis:o.visible, c:[+c.x.toFixed(2),+c.y.toFixed(2),+c.z.toFixed(2)], s:[+sz.x.toFixed(2),+sz.y.toFixed(2),+sz.z.toFixed(2)]}); }});
+      return out.slice(0,30);
+    };
+    window.__rayz = (z)=>{
+      const rc = new THREE.Raycaster(new THREE.Vector3(0, 3.2, z), new THREE.Vector3(0, -1, 0));
+      const h = rc.intersectObject(car, true).filter(i=>i.face)[0];
+      if(!h) return null;
+      const n = h.face.normal.clone().transformDirection(h.object.matrixWorld);
+      return {p:[+h.point.x.toFixed(3),+h.point.y.toFixed(3),+h.point.z.toFixed(3)], n:[+n.x.toFixed(2),+n.y.toFixed(2),+n.z.toFixed(2)]};
+    };
+    window.__cam = (x,y,z,tx,ty,tz)=>{ camera.position.set(x,y,z); controls.target.set(tx,ty,tz); controls.update(); };
+    window.__probe = ()=>{
+      const out=[];
+      const b=new THREE.Box3();
+      car.traverse(o=>{ if(o.isMesh){ b.setFromObject(o); const s=b.getSize(new THREE.Vector3()); const c=b.getCenter(new THREE.Vector3());
+        if(c.z>1.7 && Math.abs(c.x)<0.5 && c.y>0.55) out.push({mat:(Array.isArray(o.material)?o.material[0].name:o.material.name), name:o.name, c:[+c.x.toFixed(2),+c.y.toFixed(2),+c.z.toFixed(2)], s:[+s.x.toFixed(2),+s.y.toFixed(2),+s.z.toFixed(2)]}); }});
+      return out;
+    };
+
+    if(gltf.animations && gltf.animations.length){
+      mixer = new THREE.AnimationMixer(root);
+      const clip = gltf.animations.find(a=>/wheel/i.test(a.name)) || gltf.animations[0];
+      wheelAction = mixer.clipAction(clip);
+      wheelAction.play();
+      mixer.timeScale = 0;
+    }
+
+    applyPaint(PAINTS[0].hex);
+    applyLights(true);
+    carLoaded = true;
+    document.getElementById('ldPct').textContent = '100%';
+    document.getElementById('ldBar').style.width = '100%';
+    loadDone = true;
+  }, err=>{
+    console.error('GLB parse failed', err);
+    loadDone = true;
+  });
+})();
+
+/* =========================================================
+   车漆 / 灯光
+   ========================================================= */
+function applyPaint(hex){
+  paintMats.forEach(m=>{
+    if(m.color) m.color.set(hex);
+    if(m.map){ m.map = null; }
+    if('metalness' in m) m.metalness = 0.45;
+    if('roughness' in m) m.roughness = 0.26;
+    if('envMapIntensity' in m) m.envMapIntensity = 1.05;
+    if(m.clearcoat !== undefined){ m.clearcoat = 0.85; m.clearcoatRoughness = 0.12; }
+    m.needsUpdate = true;
+  });
+}
+function applyLights(on){
+  lightMats.forEach(m=>{
+    if(m.emissive) m.emissiveIntensity = on ? 1.6 : 0.05;
+    m.needsUpdate = true;
+  });
+}
+
+/* =========================================================
+   视角
+   ========================================================= */
+const VIEWS = {
+  front:{p:[5.55, 2.25, 6.50], t:[0, 0.78, 0]},
+  side: {p:[10.20, 1.75, 0.04], t:[0, 0.78, 0]},
+  rear: {p:[-5.50, 2.30, -6.80], t:[0, 0.78, 0]},
+  top:  {p:[0.55, 9.00, 2.95], t:[0, 0.50, 0]}
+};
+let tween = null, viewTarget = null;
+
+function goView(name){
+  const v = VIEWS[name] || VIEWS.front;
+  const p0 = camera.position.clone();
+  const t0 = controls.target.clone();
+  const p1 = new THREE.Vector3(...v.p);
+  const t1 = new THREE.Vector3(...v.t);
+  tween = {p0,t0,p1,t1,start:performance.now(),dur:1050};
+}
+document.querySelectorAll('[data-view]').forEach(el=>{
+  el.addEventListener('click', ()=>goView(el.dataset.view));
+});
+
+/* =========================================================
+   车漆面板
+   ========================================================= */
+const PAINTS = [
+  {name:'月岩灰', hex:0x7a818c},
+  {name:'暮光紫', hex:0x8f6fc0},
+  {name:'晴空蓝', hex:0x4f86b8},
+  {name:'星夜黑', hex:0x1b1e24},
+  {name:'云舒白', hex:0xe8ecf2},
+  {name:'沐光橙', hex:0xc4643a}
+];
+const swWrap = document.getElementById('swatches');
+const colorNameEl = document.getElementById('colorName');
+PAINTS.forEach((p,i)=>{
+  const b = document.createElement('div');
+  b.className = 'sw' + (i===0 ? ' on' : '');
+  b.style.background = '#' + p.hex.toString(16).padStart(6,'0');
+  b.title = p.name;
+  b.addEventListener('click', ()=>{
+    document.querySelectorAll('.sw').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on');
+    colorNameEl.textContent = p.name;
+    applyPaint(p.hex);
+  });
+  swWrap.appendChild(b);
+});
+
+/* =========================================================
+   开关
+   ========================================================= */
+const state = {rotate:true, lights:true, lidar:false, sensor:false, roof:false, drive:false};
+
+function setRotate(v){ controls.autoRotate = v; }
+/* 车顶粒子溶解由 setRoofOpen 驱动（见模型加载段） */
+window.__rc = ()=>roofPlane.constant;
+/* 内饰顶视图（配合去除车顶） */
+window.__interior = ()=>goView('top');
+function setLights(v){ applyLights(v); }
+
+document.querySelectorAll('.toggle').forEach(t=>{
+  t.addEventListener('click', ()=>{
+    const k = t.dataset.toggle;
+    state[k] = !state[k];
+    t.classList.toggle('on', state[k]);
+    if(k === 'rotate') setRotate(state[k]);
+    if(k === 'lights') setLights(state[k]);
+    if(k === 'lidar'){ lidarFov.visible = state[k]; }
+    if(k === 'sensor'){
+      sensorGroup.visible = state[k];
+      document.getElementById('sensorCard').classList.toggle('on', state[k]);
+      document.body.classList.toggle('sense', state[k]);
+      if(state[k] && state.lidar){ /* 两者同开时雷达光锥退到背后，避免挡传感器标记 */ }
+    }
+    if(k === 'roof') window.__setRoofOpen(state[k]);
+    if(k === 'drive') setDriving(state[k]);
+  });
+});
+
+/* =========================================================
+   雷达视野：体积光锥 + 地面探测扇面 + 扫描线
+   （车顶激光雷达点位于 (0,1.62,0.30)，前向 +Z）
+   ========================================================= */
+const LIDAR_Y = 1.62, LIDAR_Z = 0.30, LIDAR_RANGE = 8.5, LIDAR_HALF = 0.60;
+
+const lidarFov = new THREE.Group();
+lidarFov.visible = false;
+car.add(lidarFov);
+
+/* 光锥纵向渐变贴图：近源亮、远端散 */
+(function(){
+  const c = document.createElement('canvas'); c.width = 4; c.height = 256;
+  const g = c.getContext('2d');
+  const grd = g.createLinearGradient(0, 256, 0, 0);
+  grd.addColorStop(0.00, 'rgba(127,230,255,0.02)');
+  grd.addColorStop(0.35, 'rgba(127,230,255,0.10)');
+  grd.addColorStop(0.72, 'rgba(127,230,255,0.26)');
+  grd.addColorStop(1.00, 'rgba(190,245,255,0.42)');
+  g.fillStyle = grd; g.fillRect(0, 0, 4, 256);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  const beamMat = new THREE.MeshBasicMaterial({
+    map: tex, color: 0x9fe8ff, transparent: true, opacity: 0.55,
+    side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending
+  });
+  const beam = new THREE.Mesh(new THREE.ConeGeometry(1.45, LIDAR_RANGE, 44, 1, true), beamMat);
+  beam.rotation.x = -Math.PI / 2;
+  beam.scale.z = 0.78;                    /* 竖向压扁，贴近激光雷达的水平扫掠形态 */
+  beam.position.set(0, LIDAR_Y - 0.12, LIDAR_Z + LIDAR_RANGE / 2);
+  lidarFov.add(beam);
+
+  /* 内芯细锥，增强方向感 */
+  const coreMat = new THREE.MeshBasicMaterial({
+    map: tex, color: 0xd8f7ff, transparent: true, opacity: 0.30,
+    side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending
+  });
+  const core = new THREE.Mesh(new THREE.ConeGeometry(0.6, LIDAR_RANGE * 0.94, 32, 1, true), coreMat);
+  core.rotation.x = -Math.PI / 2;
+  core.scale.z = 0.68;
+  core.position.set(0, LIDAR_Y - 0.10, LIDAR_Z + LIDAR_RANGE * 0.47);
+  lidarFov.add(core);
+  lidarFov.userData.beamMat = beamMat;
+})();
+
+/* 地面探测扇面 */
+(function(){
+  /* 三层同心扇面，模拟由近及远的能量衰减 */
+  [[0.35, 2.8, 0.085], [2.8, 5.8, 0.055], [5.8, LIDAR_RANGE, 0.032]].forEach(([r0, r1, op])=>{
+    const fan = new THREE.Mesh(
+      new THREE.RingGeometry(r0, r1, 56, 1, -Math.PI/2 - LIDAR_HALF, LIDAR_HALF * 2),
+      new THREE.MeshBasicMaterial({color: 0x7fe6ff, transparent: true, opacity: op,
+        side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending})
+    );
+    fan.rotation.x = -Math.PI / 2;
+    fan.position.set(0, 0.035, LIDAR_Z);
+    lidarFov.add(fan);
+  });
+
+  /* 距离弧线 5/10/15 m */
+  [3, 6, 8.5].forEach((r, i)=>{
+    const arc = new THREE.Mesh(
+      new THREE.RingGeometry(r - 0.012, r + 0.012, 56, 1, -Math.PI/2 - LIDAR_HALF, LIDAR_HALF * 2),
+      new THREE.MeshBasicMaterial({color: 0x9fe8ff, transparent: true, opacity: 0.22 - i*0.04,
+        side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending})
+    );
+    arc.rotation.x = -Math.PI / 2;
+    arc.position.set(0, 0.04, LIDAR_Z);
+    lidarFov.add(arc);
+  });
+
+  /* 扫描扇形（随动画左右摆动） */
+  const sweepPivot = new THREE.Group();
+  sweepPivot.rotation.x = -Math.PI / 2;
+  sweepPivot.position.set(0, 0.05, LIDAR_Z);
+  const sweep = new THREE.Mesh(
+    new THREE.RingGeometry(0.35, LIDAR_RANGE, 14, 1, -Math.PI/2 - 0.06, 0.12),
+    new THREE.MeshBasicMaterial({color: 0xd9f7ff, transparent: true, opacity: 0.26,
+      side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending})
+  );
+  sweepPivot.add(sweep);
+  lidarFov.add(sweepPivot);
+  lidarFov.userData.sweep = sweepPivot;
+})();
+
+/* 发射点微光 */
+(function(){
+  const dot = new THREE.Mesh(
+    new THREE.SphereGeometry(0.075, 14, 10),
+    new THREE.MeshBasicMaterial({color: 0xe6fbff, transparent: true, opacity: 0.85,
+      depthWrite: false, blending: THREE.AdditiveBlending})
+  );
+  dot.position.set(0, LIDAR_Y + 0.01, LIDAR_Z);
+  lidarFov.add(dot);
+})();
+
+/* =========================================================
+   传感器布局：激光雷达 / 摄像头 / 毫米波 / 超声波
+   （坐标按车模体量估算，仅作位置示意；车头 +Z）
+   ========================================================= */
+const sensorGroup = new THREE.Group();
+sensorGroup.visible = false;
+car.add(sensorGroup);
+
+const SEN_C = {lidar:0x7fe6ff, cam:0xa98be0, radar:0xffc46b, sonar:0x7fe0a6};
+const senPulse = [];
+
+function senDot(x, y, z, kind, r){
+  const m = new THREE.Mesh(
+    new THREE.SphereGeometry(r || 0.04, 12, 10),
+    new THREE.MeshBasicMaterial({color:SEN_C[kind], transparent:true, opacity:0.95,
+      depthWrite:false, blending:THREE.AdditiveBlending})
+  );
+  m.position.set(x, y, z);
+  sensorGroup.add(m);
+  senPulse.push(m);
+  return m;
+}
+
+function senLabel(text, px, py, pz, ax, ay, az, kind){
+  const fs = 40, pad = 16;
+  const c = document.createElement('canvas');
+  const g0 = c.getContext('2d');
+  g0.font = 'bold ' + fs + 'px "PingFang SC","Microsoft YaHei",sans-serif';
+  const tw = Math.ceil(g0.measureText(text).width);
+  c.width = tw + pad * 2; c.height = fs + pad * 2;
+  const g = c.getContext('2d');
+  g.font = 'bold ' + fs + 'px "PingFang SC","Microsoft YaHei",sans-serif';
+  g.fillStyle = 'rgba(9,12,18,.84)';
+  g.beginPath();
+  g.roundRect ? g.roundRect(1, 1, c.width - 2, c.height - 2, 26)
+              : g.rect(1, 1, c.width - 2, c.height - 2);
+  g.fill();
+  g.strokeStyle = 'rgba(255,255,255,.16)'; g.lineWidth = 2; g.stroke();
+  g.fillStyle = '#eef2f8'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(text, c.width / 2, c.height / 2 + 2);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({map:tex, transparent:true,
+    depthTest:true, depthWrite:false}));
+  sp.material.depthTest = true;
+  const h = 0.165;
+  sp.scale.set(h * c.width / c.height, h, 1);
+  sp.position.set(px, py, pz);
+  sp.renderOrder = 9;
+  sensorGroup.add(sp);
+
+  const geo = new THREE.BufferGeometry().setFromPoints([
+    new THREE.Vector3(px, py, pz), new THREE.Vector3(ax, ay, az)]);
+  const ln = new THREE.Line(geo, new THREE.LineBasicMaterial({
+    color:SEN_C[kind], transparent:true, opacity:0.38, depthTest:false}));
+  ln.renderOrder = 8;
+  sensorGroup.add(ln);
+}
+
+/* 激光雷达（车顶前端） */
+senDot(0, LIDAR_Y + 0.05, LIDAR_Z, 'lidar', 0.055);
+senLabel('车顶激光雷达 ×1', 0, 2.10, 0.30, 0, LIDAR_Y + 0.06, LIDAR_Z, 'lidar');
+
+/* 前视双目（挡风上沿） */
+senDot(0, 1.40, 0.86, 'cam', 0.038);
+senLabel('前视双目摄像头', 0.06, 1.68, 1.24, 0.02, 1.44, 0.92, 'cam');
+
+/* 侧后视（后视镜基座） */
+[-1, 1].forEach(sx=>{
+  senDot(sx * 0.99, 1.04, 0.60, 'cam', 0.036);
+});
+senLabel('侧后视 ×2', 2.18, 1.00, 0.42, 0.99, 1.04, 0.60, 'cam');
+
+/* 环视（前唇 / 后唇 / 后视镜下） */
+senDot(0, 0.70, 2.24, 'cam', 0.034);
+senDot(0, 0.88, -2.24, 'cam', 0.034);
+senDot(-1.02, 0.86, 0.66, 'cam', 0.032);
+senDot(1.02, 0.86, 0.66, 'cam', 0.032);
+
+/* 毫米波雷达（前包围 + 后角） */
+senDot(0, 0.52, 2.23, 'radar', 0.042);
+senDot(-0.90, 0.58, -2.20, 'radar', 0.038);
+senDot(0.90, 0.58, -2.20, 'radar', 0.038);
+
+/* 超声波（前 6 / 后 6） */
+for(let i=0;i<6;i++){
+  const x = -0.86 + i * 0.344;
+  senDot(x, 0.46, 2.26, 'sonar', 0.030);
+  senDot(x, 0.50, -2.26, 'sonar', 0.030);
+}
+
+/* 呼吸式脉动 */
+window.__updateSensorFx = (now)=>{
+  if(!sensorGroup.visible) return;
+  const k = 0.72 + 0.28 * Math.sin(now * 0.004);
+  senPulse.forEach((m, i)=>{
+    m.material.opacity = 0.45 + 0.5 * k * (i % 2 ? 0.9 : 1);
+  });
+};
+
+/* =========================================================
+   行车演示
+   ========================================================= */
+const speedLines = new THREE.Group();
+speedLines.visible = false;
+const lineMat = new THREE.MeshBasicMaterial({color:0xbfe6ff, transparent:true, opacity:0.5, depthWrite:false, blending:THREE.AdditiveBlending});
+for(let i=0;i<46;i++){
+  const len = 1.2 + Math.random()*2.6;
+  const l = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.012, len), lineMat);
+  const a = Math.random()*Math.PI*2;
+  const r = 1.6 + Math.random()*2.4;
+  l.position.set(Math.cos(a)*r, 0.35 + Math.random()*1.25, -8 + Math.random()*12);
+  l.userData.spd = 6 + Math.random()*10;
+  speedLines.add(l);
+}
+scene.add(speedLines);
+
+let driving = false, driveAmt = 0, camShake = 0;
+
+function setDriving(v){
+  driving = v;
+  document.body.classList.toggle('driving', v);
+  speedLines.visible = v;
+}
+
+/* 行车演示仅由控制面板开关触发 */
+window.__setDriving = setDriving;
+window.__goView = goView;
+
+/* =========================================================
+   热点
+   ========================================================= */
+const HOTSPOTS = [
+  {pos:[0.30, 0.86, 2.28], label:'前脸灯组', view:'front'},
+  {pos:[0.92, 0.34, 1.50], label:'20 英寸轮毂', view:'side'},
+  {pos:[0, 1.62, 0.00], label:'车顶视野', view:'top'},
+  {pos:[0, 1.02, -2.28], label:'尾部灯带', view:'rear'}
+];
+const hsWrap = document.getElementById('hotspots');
+const hsEls = HOTSPOTS.map(h=>{
+  const d = document.createElement('div');
+  d.className = 'hs';
+  d.innerHTML = '<div class="hs-dot"></div><div class="hs-txt">' + h.label + '</div>';
+  d.addEventListener('click', ()=>goView(h.view));
+  hsWrap.appendChild(d);
+  return {el:d, p:new THREE.Vector3(...h.pos)};
+});
+const hsTmp = new THREE.Vector3(), hsTmp2 = new THREE.Vector3(), hsTmp3 = new THREE.Vector3(), hsC0 = new THREE.Vector3(0, 0.8, 0);
+
+/* =========================================================
+   加载层
+   ========================================================= */
+let loadDone = false;
+const loadStart = performance.now();
+const loaderEl = document.getElementById('loader');
+const ldBar = document.getElementById('ldBar');
+const ldPct = document.getElementById('ldPct');
+let fakeP = 0;
+
+function hideLoader(){
+  loaderEl.classList.add('hide');
+  setTimeout(()=>{ loaderEl.style.display = 'none'; }, 800);
+}
+window.__hideLoader = hideLoader;
+
+/* =========================================================
+   循环
+   ========================================================= */
+const clock = new THREE.Clock();
+let started = false;
+
+function tick(){
+  requestAnimationFrame(tick);
+  const now = performance.now();
+  const dt = Math.min(clock.getDelta(), 0.06);
+
+  if(!started && carLoaded){ started = true; }
+
+  if(!loadDone){
+    fakeP = Math.min(88, fakeP + 4.5);
+    ldBar.style.width = fakeP + '%';
+    ldPct.textContent = Math.round(fakeP) + '%';
+  } else if(loaderEl.style.display !== 'none' && now - loadStart > 1200){
+    hideLoader();
+  }
+
+  if(tween){
+    const k = clamp((now - tween.start) / tween.dur, 0, 1);
+    const e = k<0.5 ? 4*k*k*k : 1 - Math.pow(-2*k+2,3)/2;
+    camera.position.lerpVectors(tween.p0, tween.p1, e);
+    controls.target.lerpVectors(tween.t0, tween.t1, e);
+    if(k >= 1) tween = null;
+  }
+
+  // 行车
+  driveAmt = lerp(driveAmt, driving ? 1 : 0, dt*4.5);
+  if(mixer){ mixer.timeScale = driveAmt * 9; mixer.update(dt); }
+  const targetFov = 36 + driveAmt*11;
+  camera.fov = lerp(camera.fov, targetFov, dt*3);
+  camera.updateProjectionMatrix();
+
+  speedLines.children.forEach(l=>{
+    if(!speedLines.visible) return;
+    l.position.z += (l.userData.spd * (1 + driveAmt*6)) * dt;
+    if(l.position.z > 9){ l.position.z = -9; }
+  });
+  if(driveAmt > 0.02){
+    camShake = Math.sin(now*0.05)*0.0016*driveAmt;
+    camera.position.y += camShake;
+  }
+
+  if(window.__updateRoofFx) window.__updateRoofFx(dt);
+
+  /* 雷达扫描动画 */
+  if(window.__updateSensorFx) window.__updateSensorFx(now);
+
+  if(lidarFov.visible){
+    const sw = lidarFov.userData.sweep;
+    if(sw) sw.rotation.z = Math.sin(now * 0.0013) * (LIDAR_HALF - 0.06);
+    const bm = lidarFov.userData.beamMat;
+    if(bm) bm.opacity = 0.58 + 0.14 * Math.sin(now * 0.0032);
+  }
+
+  controls.update();
+  renderer.render(scene, camera);
+
+  // 热点投影
+  if(carLoaded){
+    const w = window.innerWidth, h = window.innerHeight;
+    hsEls.forEach(o=>{
+      const ws = hsTmp.copy(o.p).applyMatrix4(car.matrixWorld);
+      const d1 = hsTmp2.copy(ws).sub(hsC0);
+      const d2 = hsTmp3.copy(camera.position).sub(hsC0);
+      const facing = d1.dot(d2) > -0.12;
+      ws.project(camera);
+      const vis = facing && hsTmp.z < 1 && Math.abs(hsTmp.x) < 1.15 && Math.abs(hsTmp.y) < 1.15;
+      o.el.style.opacity = vis ? '1' : '0';
+      o.el.style.left = ((hsTmp.x*0.5+0.5)*w) + 'px';
+      o.el.style.top  = ((-hsTmp.y*0.5+0.5)*h) + 'px';
+    });
+  }
+}
+tick();
+
+window.addEventListener('resize', ()=>{
+  camera.aspect = window.innerWidth/window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+</script>
+</body>
+</html>

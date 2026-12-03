@@ -1,0 +1,43 @@
+import re, base64, os
+base='/home/user/Doubao/chats/38458086825219074/et5/'
+s=open(base+'et5_v2_dev.html',encoding='utf-8').read()
+libs=[
+ ('src-three','assets/three.module.js'),
+ ('src-bgu','assets/addons/utils/BufferGeometryUtils.js'),
+ ('src-orbit','assets/addons/controls/OrbitControls.js'),
+ ('src-room','assets/addons/environments/RoomEnvironment.js'),
+ ('src-gltf','assets/addons/loaders/GLTFLoader.js'),
+ ('src-meshopt','assets/addons/libs/meshopt_decoder.module.js'),
+]
+blocks=''
+for k,f in libs:
+    txt=open(base+f,encoding='utf-8').read()
+    assert '</script' not in txt and '<!--' not in txt, k
+    blocks+='<script type="text/plain" id="%s">\n%s\n</script>\n' % (k, txt)
+
+b64=base64.b64encode(open(base+'model/cayenne.glb','rb').read()).decode('ascii')
+blocks+='<script>window.__MODEL_B64="%s";</script>\n\n' % b64
+
+s=re.sub(r'<script type="importmap">.*?</script>\n','',s,flags=re.S)
+old="""import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';"""
+new=r"""const __blobURL = (src)=>URL.createObjectURL(new Blob([src], {type:'text/javascript'}));
+const __threeURL = __blobURL(document.getElementById('src-three').textContent);
+const THREE = await import(__threeURL);
+const __rw = src => src.replace(/from\s*['"]three['"]/g, `from '${__threeURL}'`);
+const __bguURL = __blobURL(__rw(document.getElementById('src-bgu').textContent));
+const __orbitSrc = __rw(document.getElementById('src-orbit').textContent);
+const { OrbitControls } = await import(__blobURL(__orbitSrc));
+const { RoomEnvironment } = await import(__blobURL(__rw(document.getElementById('src-room').textContent)));
+const __gltfSrc = __rw(document.getElementById('src-gltf').textContent)
+  .replace(/from\s*['"]\.\.\/utils\/BufferGeometryUtils\.js['"]/g, `from '${__bguURL}'`);
+const { GLTFLoader } = await import(__blobURL(__gltfSrc));
+const { MeshoptDecoder } = await import(__blobURL(document.getElementById('src-meshopt').textContent));"""
+assert old in s
+s=s.replace(old,new)
+s=s.replace('<script type="module">', blocks+'<script type="module">',1)
+open(base+'et5_v2.html','w',encoding='utf-8').write(s)
+print('packed', len(s), 'bgu-rw:', 'BufferGeometryUtils' in s)
