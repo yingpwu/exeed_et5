@@ -215,21 +215,104 @@ body.sense .hotspots{opacity:0;}
 .ld-pct{font-size:10px;letter-spacing:.2em;color:var(--faint);margin-top:12px;}
 
 /* ---------- 移动端 ---------- */
+.sheetbtn{display:none;}
+
 @media (max-width:900px){
   .hero{left:22px;top:92px;max-width:260px;}
   .title{font-size:22px;} .title em{font-size:42px;}
   .specs{grid-template-columns:1fr 1fr;gap:10px 12px;margin-top:18px;max-width:250px;}
   .spec b{font-size:12px;}
   .sub{font-size:11.5px;max-width:230px;}
-  .panel{right:14px;top:auto;bottom:78px;width:180px;gap:8px;max-height:56vh;overflow:auto;}
+  .panel{right:14px;top:auto;bottom:78px;width:190px;gap:8px;max-height:56vh;overflow:auto;}
   .card{padding:11px 12px;border-radius:12px;}
   .sw{width:26px;height:26px;}
   .features{left:22px;bottom:16px;max-width:calc(100% - 44px);gap:7px;}
-  .hint{right:16px;bottom:auto;top:56px;}
   .topbar{padding:16px 22px 0;}
   .brand span{display:none;}
   .credit{padding-left:10px;font-size:9px;letter-spacing:.16em;}
 }
+
+/* ---------- 手机 ---------- */
+@media (max-width:780px){
+  :root{--safe:env(safe-area-inset-bottom,0px);}
+  .topbar{padding:14px 16px 0;}
+  .brand b{font-size:12px;letter-spacing:.3em;}
+  .brand span,.status{display:none;}
+  .credit{font-size:8.5px;letter-spacing:.14em;padding-left:10px;}
+
+  .hero{left:16px;right:16px;top:60px;max-width:none;}
+  .kicker{font-size:9px;letter-spacing:.24em;}
+  .title{font-size:19px;margin-top:6px;}
+  .title em{font-size:36px;}
+  .sub{margin-top:9px;font-size:11px;line-height:1.85;max-width:none;
+       max-height:6.2em;overflow:hidden;
+       -webkit-mask-image:linear-gradient(180deg,#000 62%,rgba(0,0,0,.15));
+       mask-image:linear-gradient(180deg,#000 62%,rgba(0,0,0,.15));}
+  .specs{display:none;}
+
+  /* 控制面板变底部抽屉 */
+  .panel{
+    left:10px;right:10px;top:auto;bottom:calc(10px + var(--safe));width:auto;
+    max-height:64vh;overflow:auto;gap:8px;z-index:26;
+    transform:translateY(calc(100% + 30px));
+    transition:transform .34s cubic-bezier(.22,.7,.3,1);
+  }
+  body.sheet .panel{transform:translateY(0);padding-bottom:76px;}
+  body.sheet .hotspots{opacity:0;}
+  .card{padding:12px 14px 13px;border-radius:14px;}
+  .sw{width:30px;height:30px;}
+  .views button{padding:11px 0;font-size:12px;}
+  .toggle{padding:10px 0;}
+  .toggle span{font-size:12px;}
+  .manualbtn{margin-top:12px;padding:11px 12px;font-size:12px;}
+
+  .sheetbtn{
+    position:fixed;right:12px;bottom:calc(16px + var(--safe));z-index:27;
+    display:flex;align-items:center;gap:7px;font:inherit;font-size:11.5px;letter-spacing:.12em;
+    color:var(--ink);background:rgba(16,19,26,.8);border:1px solid rgba(255,255,255,.15);
+    border-radius:999px;padding:10px 16px;cursor:pointer;
+    backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    box-shadow:0 12px 30px rgba(0,0,0,.45);transition:.22s;
+  }
+  .sheetbtn s{width:6px;height:6px;border-radius:50%;background:var(--accent2);box-shadow:0 0 10px var(--accent2);}
+  body.sheet .sheetbtn{color:var(--accent2);border-color:rgba(111,216,232,.45);background:rgba(10,12,17,.92);}
+
+  .features{display:none;}
+  .hs .hs-txt{font-size:9.5px;padding:4px 9px;}
+  .hs .hs-dot{width:7px;height:7px;}
+  .hs{gap:6px;}
+
+  .sensorcard{
+    left:12px;right:12px;top:auto;bottom:calc(70px + var(--safe));transform:translateY(10px);
+    border-radius:14px;flex-wrap:wrap;gap:8px 12px;justify-content:center;
+    padding:10px 12px;white-space:normal;
+  }
+  .sensorcard.on{transform:translateY(0);}
+  .sensorcard p{border-left:0;padding-left:0;width:100%;text-align:center;font-size:9.5px;}
+  .srow{font-size:11px;}
+
+  /* 手册检索：整屏 */
+  .m-panel{left:0;top:0;transform:none;width:100%;height:100dvh;border-radius:0;border:0;}
+  .m-head{padding:14px 16px 10px;}
+  .m-head b{font-size:13px;letter-spacing:.18em;}
+  .m-head span{display:none;}
+  .m-search{padding:8px 14px 10px;gap:8px;}
+  .m-search input{font-size:14px;padding:10px 12px;}
+  .m-count{font-size:10px;min-width:auto;letter-spacing:.06em;}
+  .m-chips{padding:0 14px 10px;gap:6px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;
+           -webkit-mask-image:linear-gradient(90deg,#000 85%,transparent 99%);
+           mask-image:linear-gradient(90deg,#000 85%,transparent 99%);}
+  .m-chips::-webkit-scrollbar{display:none;}
+  .m-chips b{flex:0 0 auto;padding:5px 10px;}
+  .m-body{grid-template-columns:1fr;grid-template-rows:minmax(0,46%) minmax(0,1fr);}
+  .m-list{border-right:0;border-bottom:1px solid rgba(255,255,255,.07);}
+  .m-hit{padding:10px 14px;}
+  .m-hit p{font-size:12px;-webkit-line-clamp:2;}
+  .m-read{padding:14px 16px calc(22px + var(--safe));}
+  .m-read pre{font-size:12.5px;line-height:1.92;}
+  .m-empty{padding:34px 8px;font-size:11px;}
+}
+
 </style>
 </head>
 <body>
@@ -284,6 +367,8 @@ body.sense .hotspots{opacity:0;}
     <button class="manualbtn" id="manualOpen"><s></s><span>原厂手册检索</span><em>PDF</em></button>
   </div>
 </div>
+
+<button class="sheetbtn" id="sheetToggle"><s></s><span>车漆 · 视角 · 交互</span></button>
 
 <div class="manual" id="manual" aria-hidden="true">
   <div class="m-bg" data-mclose></div>
@@ -61763,17 +61848,55 @@ const VIEWS = {
 };
 let tween = null, viewTarget = null;
 
+const isPhone = ()=> window.innerWidth <= 780;
+/* 竖屏视野更窄，相机沿视线外推一点，避免车头车尾被裁掉 */
+function fitP(p, t){
+  if(!isPhone()) return p;
+  /* 手机竖屏：沿原视线方向拉远到固定距离，保证整车进画 */
+  const dx = p[0]-t[0], dy = p[1]-t[1] - 0.62, dz = p[2]-t[2];
+  const len = Math.hypot(dx, dy, dz) || 1, D = 14.0;
+  return [t[0] + dx/len*D, t[1] + 0.62 + dy/len*D, t[2] + dz/len*D];
+}
+
 function goView(name){
   const v = VIEWS[name] || VIEWS.front;
   const p0 = camera.position.clone();
   const t0 = controls.target.clone();
-  const p1 = new THREE.Vector3(...v.p);
+  const p1 = new THREE.Vector3(...fitP(v.p, v.t));
   const t1 = new THREE.Vector3(...v.t);
   tween = {p0,t0,p1,t1,start:performance.now(),dur:1050};
 }
 document.querySelectorAll('[data-view]').forEach(el=>{
   el.addEventListener('click', ()=>goView(el.dataset.view));
 });
+
+/* 手机端竖屏初始机位 */
+const applyFov = ()=>{ camera.fov = isPhone() ? 54 : 36; camera.updateProjectionMatrix(); };
+applyFov();
+if(isPhone()){
+  const v = VIEWS.front, p = fitP(v.p, v.t);
+  camera.position.set(p[0], p[1], p[2]);
+  controls.target.set(v.t[0], v.t[1] + 0.62, v.t[2]);
+  controls.update();
+}
+
+/* 手机端：控制面板改为底部抽屉 */
+const sheetBtn = document.getElementById('sheetToggle');
+if(sheetBtn){
+  const sheetLabel = sheetBtn.querySelector('span');
+  const syncSheet = ()=>{ const on = document.body.classList.contains('sheet');
+    sheetLabel.textContent = on ? '收起' : '车漆 · 视角 · 交互'; };
+  sheetBtn.addEventListener('click', ()=>{
+    document.body.classList.toggle('sheet'); syncSheet();
+  });
+  document.querySelectorAll('.panel [data-view]').forEach(el=>{
+    el.addEventListener('click', ()=>{ document.body.classList.remove('sheet'); syncSheet(); });
+  });
+  document.getElementById('manualOpen').addEventListener('click', ()=>{
+    document.body.classList.remove('sheet'); syncSheet();
+  });
+
+}
 
 /* =========================================================
    车漆面板
@@ -62172,8 +62295,14 @@ function tick(){
       ws.project(camera);
       const vis = facing && hsTmp.z < 1 && Math.abs(hsTmp.x) < 1.15 && Math.abs(hsTmp.y) < 1.15;
       o.el.style.opacity = vis ? '1' : '0';
-      o.el.style.left = ((hsTmp.x*0.5+0.5)*w) + 'px';
-      o.el.style.top  = ((-hsTmp.y*0.5+0.5)*h) + 'px';
+      let px = (hsTmp.x*0.5+0.5)*w, py = (-hsTmp.y*0.5+0.5)*h;
+      if(w <= 780){
+        const half = o.el.offsetWidth*0.5 + 6;
+        px = Math.min(Math.max(px, half), w - half);
+        py = Math.min(Math.max(py, 250), h - 150);
+      }
+      o.el.style.left = px + 'px';
+      o.el.style.top  = py + 'px';
     });
   }
 }
@@ -62181,6 +62310,7 @@ tick();
 
 window.addEventListener('resize', ()=>{
   camera.aspect = window.innerWidth/window.innerHeight;
+  camera.fov = window.innerWidth <= 780 ? 54 : 36;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
