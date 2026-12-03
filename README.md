@@ -2,7 +2,7 @@
 
 Three.js 单页互动车展，参考 gamemcu 小米 SU7 那类「暗色影棚 + 可拖拽车模」的体验做的星途 ET5 版本。
 
-在线预览：<https://4kntx1gysh6gb.doubao.link/app/app_17k8c16vxfn>
+在线预览：[<https://yingpwu.github.io/exeed_et5/et5.html>](https://yingpwu.github.io/exeed_et5/et5.html)
 
 ## 目录结构
 
