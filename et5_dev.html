@@ -94,6 +94,64 @@ body{
 .toggle.on .track{background:rgba(169,139,224,.55);}
 .toggle.on .track::after{left:19px;background:#fff;box-shadow:0 0 10px rgba(169,139,224,.9);}
 .toggle.on span{color:var(--ink);}
+.manualbtn{
+  margin-top:10px;width:100%;display:flex;align-items:center;gap:8px;
+  font:inherit;font-size:11.5px;color:var(--dim);letter-spacing:.1em;
+  background:rgba(169,139,224,.10);border:1px solid rgba(169,139,224,.28);
+  border-radius:9px;padding:9px 10px;cursor:pointer;transition:.2s;
+}
+.manualbtn:hover{color:var(--ink);background:rgba(169,139,224,.2);border-color:rgba(169,139,224,.52);}
+.manualbtn s{width:6px;height:6px;border-radius:50%;background:var(--accent2);box-shadow:0 0 10px var(--accent2);}
+.manualbtn em{margin-left:auto;font-style:normal;font-size:9px;letter-spacing:.18em;color:var(--faint);border:1px solid var(--line);border-radius:4px;padding:2px 5px;}
+
+/* ---------- 原厂手册检索 ---------- */
+.manual{position:fixed;inset:0;z-index:70;display:none;}
+.manual.on{display:block;}
+.m-bg{position:absolute;inset:0;background:rgba(6,8,12,.74);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);}
+.m-panel{
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:min(1200px,94vw);height:min(780px,90vh);display:flex;flex-direction:column;
+  background:linear-gradient(180deg,rgba(20,23,30,.965),rgba(13,15,20,.975));
+  border:1px solid var(--line);border-radius:18px;overflow:hidden;
+  box-shadow:0 40px 120px rgba(0,0,0,.62);
+}
+.m-head{display:flex;align-items:center;padding:18px 22px 14px;border-bottom:1px solid rgba(255,255,255,.06);}
+.m-head b{font-family:"Noto Serif SC",serif;font-size:15px;letter-spacing:.24em;}
+.m-head span{margin-left:14px;font-size:10.5px;letter-spacing:.14em;color:var(--faint);}
+.m-x{margin-left:auto;font:inherit;font-size:17px;line-height:1;color:var(--dim);background:none;border:0;cursor:pointer;padding:4px 9px;border-radius:8px;transition:.2s;}
+.m-x:hover{color:var(--ink);background:rgba(255,255,255,.08);}
+.m-search{display:flex;align-items:center;gap:10px;padding:14px 22px 10px;}
+.m-search input{
+  flex:1;font:inherit;font-size:13px;color:var(--ink);background:rgba(255,255,255,.05);
+  border:1px solid var(--line);border-radius:10px;padding:11px 14px;outline:none;letter-spacing:.04em;
+}
+.m-search input::placeholder{color:rgba(233,237,243,.3);}
+.m-search input:focus{border-color:rgba(169,139,224,.55);background:rgba(255,255,255,.07);}
+.m-count{font-size:10.5px;color:var(--faint);letter-spacing:.1em;min-width:92px;text-align:right;}
+.m-chips{display:flex;gap:8px;flex-wrap:wrap;padding:0 22px 13px;}
+.m-chips b{font-weight:400;font-size:10.5px;color:var(--dim);border:1px solid var(--line);border-radius:20px;padding:4px 10px;cursor:pointer;letter-spacing:.06em;transition:.2s;}
+.m-chips b:hover{color:var(--ink);border-color:rgba(169,139,224,.5);background:rgba(169,139,224,.13);}
+.m-body{flex:1;display:grid;grid-template-columns:390px 1fr;min-height:0;}
+.m-list{overflow:auto;border-right:1px solid rgba(255,255,255,.06);}
+.m-list::-webkit-scrollbar,.m-read::-webkit-scrollbar{width:6px;}
+.m-list::-webkit-scrollbar-thumb,.m-read::-webkit-scrollbar-thumb{background:rgba(255,255,255,.12);border-radius:3px;}
+.m-hit{padding:11px 18px;border-bottom:1px solid rgba(255,255,255,.045);cursor:pointer;transition:background .15s;}
+.m-hit:hover{background:rgba(255,255,255,.04);}
+.m-hit.on{background:rgba(169,139,224,.13);box-shadow:inset 2px 0 0 var(--accent2);}
+.m-hit-top{display:flex;justify-content:space-between;gap:10px;margin-bottom:5px;}
+.m-hit-top b{font-size:10.5px;font-weight:500;letter-spacing:.1em;color:var(--accent2);}
+.m-hit-top span{font-size:10.5px;color:var(--faint);letter-spacing:.08em;}
+.m-hit p{margin:0;font-size:11.5px;line-height:1.78;color:var(--dim);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+.m-hit p mark,.m-read mark{background:rgba(169,139,224,.3);color:#fff;border-radius:2px;padding:0 1px;}
+.m-read{overflow:auto;padding:18px 24px 30px;}
+.m-read h5{margin:0 0 3px;font-size:12px;letter-spacing:.14em;color:var(--accent2);font-weight:500;}
+.m-meta{font-size:10.5px;color:var(--faint);letter-spacing:.1em;margin-bottom:14px;}
+.m-read pre{margin:0;white-space:pre-wrap;word-break:break-word;font-family:inherit;font-size:12px;line-height:1.95;color:rgba(233,237,243,.8);}
+.m-foot{margin-top:16px;padding-top:12px;border-top:1px solid rgba(255,255,255,.06);display:flex;gap:16px;align-items:center;flex-wrap:wrap;}
+.m-foot a{font-size:10.5px;color:var(--accent2);text-decoration:none;letter-spacing:.08em;border-bottom:1px solid rgba(169,139,224,.42);padding-bottom:1px;}
+.m-foot span{font-size:10px;color:rgba(233,237,243,.26);letter-spacing:.06em;}
+.m-empty{padding:64px 12px;text-align:center;font-size:11.5px;color:var(--faint);letter-spacing:.14em;line-height:2.1;}
+.m-empty b{display:block;font-size:12.5px;color:var(--dim);letter-spacing:.2em;margin-bottom:8px;font-weight:500;}
 
 /* ---------- 底部功能条 ---------- */
 .features{
@@ -223,6 +281,30 @@ body.sense .hotspots{opacity:0;}
       <div class="toggle" data-toggle="roof"><span>车顶粒子溶解 · 看内饰</span><div class="track"></div></div>
       <div class="toggle" data-toggle="drive"><span>行车演示</span><div class="track"></div></div>
     </div>
+    <button class="manualbtn" id="manualOpen"><s></s><span>原厂手册检索</span><em>PDF</em></button>
+  </div>
+</div>
+
+<div class="manual" id="manual" aria-hidden="true">
+  <div class="m-bg" data-mclose></div>
+  <div class="m-panel">
+    <div class="m-head">
+      <b>原厂手册</b><span>维修手册 V01 · 电路图手册 V02 · 4148 页全文检索</span>
+      <button class="m-x" data-mclose aria-label="关闭">×</button>
+    </div>
+    <div class="m-search">
+      <input id="mQ" type="search" autocomplete="off" placeholder="搜索：激光雷达 / 保险丝盒 / P0128 / 前保险杠拆装 …">
+      <span class="m-count" id="mCount">输入关键词</span>
+    </div>
+    <div class="m-chips" id="mChips">
+      <b>激光雷达</b><b>超声波雷达</b><b>毫米波雷达</b><b>保险丝</b><b>前保险杠</b><b>空调滤芯</b><b>充电口</b><b>P0128</b>
+    </div>
+    <div class="m-body">
+      <div class="m-list" id="mList"></div>
+      <div class="m-read" id="mRead">
+        <div class="m-empty"><b>星途 ET5 · 原厂手册</b>两本手册已做全文索引，输入关键词即可定位到具体页码<br>左侧点选结果，这里显示该页原文</div>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -254,6 +336,9 @@ body.sense .hotspots{opacity:0;}
     <div class="ld-pct" id="ldPct">0%</div>
   </div>
 </div>
+
+<!-- 手册全文索引（gzip+base64，约 1 MB；打包时内联） -->
+<script src="./assets/pdfindex.js" id="src-pdfindex"></script>
 
 <script type="importmap">
 {
@@ -1192,6 +1277,200 @@ window.addEventListener('resize', ()=>{
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
+
+/* =========================================================
+   原厂手册检索（维修手册 V01 / 电路图手册 V02 全文索引）
+   ========================================================= */
+const MAN = {docs:null, loading:null, hits:[], total:0, sel:-1, q:''};
+const mEl = document.getElementById('manual');
+const mQ = document.getElementById('mQ');
+const mList = document.getElementById('mList');
+const mRead = document.getElementById('mRead');
+const mCount = document.getElementById('mCount');
+
+const mEsc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const mTerms = q => q.toLowerCase().split(/[\s,，、]+/).filter(Boolean);
+
+function mMark(text, terms){
+  if(!text) return '';
+  if(!terms.length) return mEsc(text);
+  const low = text.toLowerCase();
+  const spans = [];
+  terms.forEach(t=>{
+    let i = low.indexOf(t);
+    while(i >= 0 && spans.length < 400){ spans.push([i, i + t.length]); i = low.indexOf(t, i + t.length); }
+  });
+  if(!spans.length) return mEsc(text);
+  spans.sort((a,b)=>a[0]-b[0]);
+  let out = '', cur = 0;
+  for(const [s,e] of spans){
+    if(s < cur) continue;
+    out += mEsc(text.slice(cur, s)) + '<mark>' + mEsc(text.slice(s, e)) + '</mark>';
+    cur = e;
+  }
+  return out + mEsc(text.slice(cur));
+}
+
+function mSnippet(txt, terms){
+  const low = txt.toLowerCase();
+  let pos = -1;
+  terms.forEach(t=>{ const p = low.indexOf(t); if(p >= 0 && (pos < 0 || p < pos)) pos = p; });
+  if(pos < 0) pos = 0;
+  const start = Math.max(0, pos - 26);
+  const seg = txt.slice(start, start + 158).replace(/\s+/g, ' ');
+  return (start > 0 ? '…' : '') + mMark(seg, terms) + '…';
+}
+
+async function manLoad(){
+  if(MAN.docs) return MAN.docs;
+  if(MAN.loading) return MAN.loading;
+  MAN.loading = (async ()=>{
+    const raw = window.__PDF_B64 || '';
+    if(!raw) throw new Error('手册索引未加载');
+    const bin = Uint8Array.from(atob(raw), c=>c.charCodeAt(0));
+    if(typeof DecompressionStream !== 'function') throw new Error('浏览器不支持解压索引');
+    const stream = new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'));
+    const text = await new Response(stream).text();
+    MAN.docs = JSON.parse(text).docs;
+    return MAN.docs;
+  })().catch(err=>{ MAN.loading = null; throw err; });
+  return MAN.loading;
+}
+
+function manSearch(q){
+  const terms = mTerms(q);
+  const hits = [];
+  if(!terms.length) return {hits, total:0};
+  MAN.docs.forEach((doc, di)=>{
+    for(let pi = 0; pi < doc.pages.length; pi++){
+      const txt = doc.pages[pi];
+      if(!txt) continue;
+      const low = txt.toLowerCase();
+      let score = 0, first = -1, ok = true;
+      for(const t of terms){
+        const p = low.indexOf(t);
+        if(p < 0){ ok = false; break; }
+        if(first < 0 || p < first) first = p;
+        let c = 0, i = p;
+        while(i >= 0 && c < 30){ c++; i = low.indexOf(t, i + t.length); }
+        score += c;
+      }
+      if(!ok) continue;
+      if(low.slice(0, 44).includes(terms[0])) score += 8;   // 页首命中（标题/表头）优先
+      hits.push({di, pi, score, first});
+    }
+  });
+  hits.sort((a,b)=> b.score - a.score || a.di - b.di || a.pi - b.pi);
+  return {hits: hits.slice(0, 80), total: hits.length};
+}
+
+function manRenderList(){
+  const terms = mTerms(MAN.q);
+  mList.innerHTML = MAN.hits.map((h,i)=>{
+    const doc = MAN.docs[h.di];
+    return `<div class="m-hit${i === MAN.sel ? ' on' : ''}" data-i="${i}">
+      <div class="m-hit-top"><b>${mEsc(doc.label)}</b><span>P.${h.pi + 1}</span></div>
+      <p>${mSnippet(doc.pages[h.pi], terms)}</p>
+    </div>`;
+  }).join('');
+  mCount.textContent = MAN.total ? `命中 ${MAN.total} 页` : '无命中';
+}
+
+function manOpenHit(i){
+  MAN.sel = i;
+  const h = MAN.hits[i];
+  const doc = MAN.docs[h.di];
+  const terms = mTerms(MAN.q);
+  const body = mMark(doc.pages[h.pi], terms) || '<span style="color:rgba(233,237,243,.35)">（本页无可抽取文字）</span>';
+  mRead.innerHTML = `<h5>${mEsc(doc.label)}</h5>
+    <div class="m-meta">第 ${h.pi + 1} 页 / 共 ${doc.pages.length} 页 · ${mEsc(doc.date)} · ${mEsc(doc.file)}</div>
+    <pre>${body}</pre>
+    <div class="m-foot">
+      <a href="PDF/${encodeURIComponent(doc.file)}#page=${h.pi + 1}" target="_blank" rel="noopener">在 PDF 中打开第 ${h.pi + 1} 页</a>
+      <span>需 et5.html 与 PDF/ 目录同级（本地或仓库内打开时可用）</span>
+    </div>`;
+  mRead.scrollTop = 0;
+  const firstMark = mRead.querySelector('mark');
+  if(firstMark){
+    const top = firstMark.getBoundingClientRect().top - mRead.getBoundingClientRect().top;
+    if(top > mRead.clientHeight * 0.6) mRead.scrollTop = top - mRead.clientHeight * 0.28;
+  }
+  manRenderList();
+  const cur = mList.querySelector('.m-hit.on');
+  if(cur) cur.scrollIntoView({block:'nearest'});
+}
+
+async function manDoSearch(q){
+  MAN.q = (q || '').trim();
+  if(!MAN.q){
+    MAN.hits = []; MAN.total = 0; MAN.sel = -1;
+    mList.innerHTML = '';
+    mCount.textContent = '输入关键词';
+    mRead.innerHTML = '<div class="m-empty"><b>星途 ET5 · 原厂手册</b>两本手册已做全文索引，输入关键词即可定位到具体页码<br>左侧点选结果，这里显示该页原文</div>';
+    return;
+  }
+  try{ await manLoad(); }
+  catch(err){
+    mCount.textContent = '索引缺失';
+    mRead.innerHTML = `<div class="m-empty"><b>索引未加载</b>${mEsc(err.message)}<br>打包版 et5.html 已内联索引，dev 版需用本地 http 服务打开</div>`;
+    return;
+  }
+  const res = manSearch(MAN.q);
+  MAN.hits = res.hits; MAN.total = res.total; MAN.sel = res.hits.length ? 0 : -1;
+  if(!res.hits.length){
+    mList.innerHTML = '';
+    mCount.textContent = '无命中';
+    mRead.innerHTML = `<div class="m-empty"><b>没有找到“${mEsc(MAN.q)}”</b>试试更短的关键词，或换用零件名 / 故障码（如 P0128）</div>`;
+    return;
+  }
+  manRenderList();
+  manOpenHit(0);
+}
+
+function manOpenPanel(){
+  mEl.classList.add('on');
+  mEl.setAttribute('aria-hidden', 'false');
+  mQ.focus();
+  if(mQ.value.trim()) manDoSearch(mQ.value);
+}
+function manClosePanel(){
+  mEl.classList.remove('on');
+  mEl.setAttribute('aria-hidden', 'true');
+}
+
+document.getElementById('manualOpen').addEventListener('click', manOpenPanel);
+document.querySelectorAll('[data-mclose]').forEach(el=>el.addEventListener('click', manClosePanel));
+document.addEventListener('keydown', e=>{
+  if(e.key === 'Escape' && mEl.classList.contains('on')) manClosePanel();
+  if((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')){
+    e.preventDefault();
+    mEl.classList.contains('on') ? manClosePanel() : manOpenPanel();
+  }
+});
+
+let mTimer = 0;
+mQ.addEventListener('input', ()=>{ clearTimeout(mTimer); mTimer = setTimeout(()=>manDoSearch(mQ.value), 170); });
+mQ.addEventListener('keydown', e=>{
+  if(e.key === 'Enter'){ e.preventDefault(); clearTimeout(mTimer); manDoSearch(mQ.value); }
+});
+document.getElementById('mChips').addEventListener('click', e=>{
+  const b = e.target.closest('b');
+  if(!b) return;
+  mQ.value = b.textContent;
+  manDoSearch(b.textContent);
+  mQ.focus();
+});
+mList.addEventListener('click', e=>{
+  const it = e.target.closest('.m-hit');
+  if(it) manOpenHit(+it.dataset.i);
+});
+
+/* 预览用：索引加载后暴露规模，便于排查 */
+window.__man = (q)=>{
+  if(q === undefined) return {loaded: !!MAN.docs, docs: MAN.docs && MAN.docs.map(d=>[d.label, d.pages.length]), hits: MAN.total};
+  mQ.value = q; return manDoSearch(q);
+};
+
 
 </script>
 </body>

@@ -18,6 +18,9 @@ assets/
   addons/utils/BufferGeometryUtils.js
   addons/libs/meshopt_decoder.module.js
 model/cayenne.glb        车模（5.12 MB，11.2 万三角面，meshopt 压缩，需解码器）
+assets/pdfindex.js       手册全文索引（gzip+base64，0.93 MB，含两本手册 4148 页文本）
+tools/pdf_index.py       重建索引：逐页抽文本 → 去重复字符 → gzip → base64
+tools/peek.py            抽查索引用：打印样例页、统计关键词命中页数
 PDF/                     原厂手册（Git LFS 管理，约 165 MB，克隆前先装 git-lfs）
   星途ET5电路图手册-V02-20251231.pdf    电路图手册 V02（66.8 MB）
   星途ET5维修手册-V01-20260212.pdf      维修手册 V01（94.5 MB）
@@ -50,6 +53,21 @@ python pack2.py     # 生成 et5.html（把 6 个库内联、GLB 转 base64、�
 - 传感器布局：27 颗传感器的点位标记（青=激光雷达、紫=摄像头、橙=毫米波、绿=超声波）与标签引线
 - 车顶粒子溶解：裁剪面上移到只切顶盖，约 2600 个蒙皮采样点粒子飘散，露出内饰
 - 行车演示：速度线 + FOV 拉宽 + 镜头轻抖
+- **原厂手册检索**：控制面板底部按钮（或 `Ctrl / ⌘ + K`）唤起，直接在 4148 页手册里搜关键词，命中页带高亮原文
+
+## 手册全文检索（页内）
+
+两本 PDF 不内联（合计 165 MB），但**文本**做成了 0.93 MB 的压缩索引，页面离线可用：
+
+- 触发：右侧控制面板「交互 / CONTROL」底部按钮「原厂手册检索」，或 `Ctrl / ⌘ + K`；`Esc` 关闭
+- 面板：左侧命中列表（手册名 + 页码 + 高亮摘要），右侧整页原文；回车立即搜索，输入框有 170 ms 防抖
+- 检索规则：空格 / 逗号分隔多个关键词，按 AND 匹配；页首 44 字命中加权（标题、表头优先）；命中多的页排前，最多列 80 页
+- 索引构建：`npm` 无关，纯 Python —— `python tools/pdf_index.py`
+  - 维修手册用 `pypdf` 抽文本；电路图手册的子集字体 pypdf 还原成乱码，改用 `pdfplumber`（pdfminer）才拿到正确中文
+  - 维修手册粗体标题被抽成双重字符（`目目录录`、`DDTTCC代代码码`），按行统计相邻同字符比例（>35%）后整行折叠
+  - 4.65 MB 纯文本 → gzip 0.68 MB → base64 0.93 MB，写在 `assets/pdfindex.js`，`pack2.py` 打包时内联进 `et5.html`
+- 运行时：`DecompressionStream('gzip')` 解压 → `JSON.parse` → 逐页 `indexOf`，全程前端完成，无后端、无网络请求
+- 「在 PDF 中打开第 N 页」：链接指向同级的 `PDF/<文件名>#page=N`。**只在本地或仓库内打开 et5.html 时可用**；GitHub Pages 不解析 Git LFS（会返回 133 字节的指针文件），所以线上版本只提供页内原文
 
 ## 外观定制
 
