@@ -1379,10 +1379,17 @@ function manRenderList(){
 const MAN_PDF = {};
 async function manPdfReady(doc){
   if(doc.file in MAN_PDF) return MAN_PDF[doc.file];
+  const u = 'PDF/' + encodeURIComponent(doc.file);
   try{
-    const r = await fetch('PDF/' + encodeURIComponent(doc.file), {method: 'HEAD'});
-    const len = Number(r.headers.get('content-length') || 0);
-    MAN_PDF[doc.file] = r.ok && len > 1000000;   // LFS 指针只有 133 字节，判为不可用
+    // 只取前 16 字节：真 PDF 以 %PDF- 开头；Git LFS 指针文件是 "version https://git-lfs…"
+    const ac = new AbortController();
+    const r = await fetch(u, {headers: {Range: 'bytes=0-15'}, signal: ac.signal});
+    if(!r.ok) throw new Error('not ok');
+    const reader = r.body.getReader();
+    const chunk = await reader.read();
+    ac.abort();
+    const head = new TextDecoder('utf-8', {fatal: false}).decode((chunk.value || new Uint8Array()).slice(0, 8));
+    MAN_PDF[doc.file] = head.startsWith('%PDF-');
   }catch(err){
     MAN_PDF[doc.file] = false;
   }
@@ -1414,7 +1421,7 @@ async function manOpenHit(i){
   if(!foot || MAN.sel !== i) return;
   foot.innerHTML = ok
     ? `<a href="PDF/${encodeURIComponent(doc.file)}#page=${h.pi + 1}" target="_blank" rel="noopener">在 PDF 中打开第 ${h.pi + 1} 页</a><span>新标签打开原版页面，接线与元件位置更清楚</span>`
-    : `<span>当前托管未附带 PDF/ 目录，这里只呈现页内原文；本地打开或 GitHub Pages 版可跳到原版 PDF</span>`;
+    : `<span>这里拿不到原版 PDF（单页托管没有 PDF/ 目录，或仓库仍是指针文件），只呈现页内原文；本地打开或 GitHub Pages 版可直接跳页</span>`;
 }
 
 async function manDoSearch(q){
