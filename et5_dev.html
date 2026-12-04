@@ -846,22 +846,35 @@ function makeInterior(src){
         const flip = o.matrixWorld.determinant() < 0;
         const nTri = pos.count / 3;
         const inTri = [], outTri = [];
+        /* 舱内参考点：座椅之间偏前上方，用来判断面是“朝里”还是“朝外” */
+        const CX = 0, CY = 1.00, CZ = -0.10;
+        const w = [0,0,0, 0,0,0, 0,0,0];
         for(let t = 0; t < nTri; t++){
           const i0 = t * 3;
-          let cx = 0, cy = 0, cz = 0;
           for(let k = 0; k < 3; k++){
             const j = (i0 + k) * 3;
             const x = pa[j], y = pa[j+1], z = pa[j+2];
-            cx += e[0]*x + e[4]*y + e[8]*z + e[12];
-            cy += e[1]*x + e[5]*y + e[9]*z + e[13];
-            cz += e[2]*x + e[6]*y + e[10]*z + e[14];
+            w[k*3]   = e[0]*x + e[4]*y + e[8]*z + e[12];
+            w[k*3+1] = e[1]*x + e[5]*y + e[9]*z + e[13];
+            w[k*3+2] = e[2]*x + e[6]*y + e[10]*z + e[14];
           }
-          cx /= 3; cy /= 3; cz /= 3;
+          const cx = (w[0]+w[3]+w[6])/3, cy = (w[1]+w[4]+w[7])/3, cz = (w[2]+w[5]+w[8])/3;
+          /* 世界空间面法线（未归一化） */
+          const a1x = w[3]-w[0], a1y = w[4]-w[1], a1z = w[5]-w[2];
+          const a2x = w[6]-w[0], a2y = w[7]-w[1], a2z = w[8]-w[2];
+          const fnx = a1y*a2z - a1z*a2y, fny = a1z*a2x - a1x*a2z, fnz = a1x*a2y - a1y*a2x;
+          /* 参考点 → 面心 的向量；法线与它反向才是舱内表面（内饰），同向是车身外皮 */
+          const vx = cx - CX, vy = cy - CY, vz = cz - CZ;
+          const dl = Math.hypot(fnx, fny, fnz), vl = Math.hypot(vx, vy, vz) || 1e-6;
+          const cosN = dl > 1e-9 ? (fnx*vx + fny*vy + fnz*vz) / (dl * vl) : 0;
           const inside = Math.abs(cx) <= 0.74 && cy >= 0.50 && cy <= 1.27 && Math.abs(cz) <= 1.95
-                         && !(cy > 1.12 && Math.abs(cx) > 0.60);   /* 窗框上沿、A/C 柱保持深色 */
+                         && !(cy > 1.12 && Math.abs(cx) > 0.60)   /* 窗框上沿、A/C 柱保持深色 */
+                         && cosN < -0.12                          /* 只染朝向舱内的面，外侧板件/轮拱内衬不受影响 */
+                         && Math.abs(vz) < 2.6                    /* 尾部保险杠等远端点排除 */
+                         && !(Math.abs(cz) > 1.30 && cy < 0.74);  /* 后轮后方 / 前后保险杠下方的翻边不算舱内 */
           (inside ? inTri : outTri).push(i0);
         }
-        if(!inTri.length) return;               /* 整块都在舱外：恢复原材质 */
+        if(!inTri.length){ o.material = o.userData.intSrc; o.userData.intSrc = null; return; }  /* 整块都在舱外：换回原材质 */
         if(!outTri.length){ o.geometry.dispose && 0; return; }
         const mkGeo = tris=>{
           const n = tris.length * 3;
@@ -1168,6 +1181,18 @@ function makeInterior(src){
       return {p:[+h.point.x.toFixed(3),+h.point.y.toFixed(3),+h.point.z.toFixed(3)], n:[+n.x.toFixed(2),+n.y.toFixed(2),+n.z.toFixed(2)]};
     };
     window.__cam = (x,y,z,tx,ty,tz)=>{ camera.position.set(x,y,z); controls.target.set(tx,ty,tz); controls.update(); };
+    window.__pick = (px,py,w,h)=>{
+      const rc = new THREE.Raycaster();
+      rc.setFromCamera(new THREE.Vector2(2*px/w-1, -(2*py/h-1)), camera);
+      const hs = rc.intersectObject(car, true).filter(i=>i.face && i.object.visible);
+      return hs.slice(0,3).map(i=>{
+        const n = i.face.normal.clone().transformDirection(i.object.matrixWorld);
+        const m = i.object.material;
+        return {p:[+i.point.x.toFixed(2),+i.point.y.toFixed(2),+i.point.z.toFixed(2)],
+                n:[+n.x.toFixed(2),+n.y.toFixed(2),+n.z.toFixed(2)],
+                mat:m&&m.color?m.color.getHexString():'-', name:i.object.name||''};
+      });
+    };
     window.__probe = ()=>{
       const out=[];
       const b=new THREE.Box3();
