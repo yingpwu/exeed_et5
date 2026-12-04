@@ -587,6 +587,7 @@ scene.add(car);
 const paintMats = [];
 const lightMats = [];
 const lampMats = [];
+const glowMats = [];
 const matCache = new Map();
 let intMat = null, intHex = 0xc2743f;
 let mixer = null, wheelAction = null, carLoaded = false;
@@ -724,9 +725,9 @@ function makeInterior(src){
             if(out[i].name === 'glass'){
               const c = out[i].clone();
               c.name = 'lampGlass';
-              c.color = new THREE.Color(0x2a3340);
-              c.opacity = 0.55;
-              c.emissive = new THREE.Color(0xcfdfff);
+              c.color = new THREE.Color(0x93a9c6);
+              c.opacity = 0.42;
+              c.emissive = new THREE.Color(0xe9f3ff);
               c.emissiveIntensity = 0.0;
               c.needsUpdate = true;
               lampMats.push(c);
@@ -777,12 +778,12 @@ function makeInterior(src){
     const alignToNormal = (obj, n)=>{
       obj.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1), n.clone().normalize());
     };
-    const addDecal = (tex, w, h, pos, normal)=>{
+    const addDecal = (tex, w, h, pos, normal, off)=>{
       const m = new THREE.Mesh(
         new THREE.PlaneGeometry(w, h),
         new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false })
       );
-      m.position.copy(pos).addScaledVector(normal.clone().normalize(), 0.006);
+      m.position.copy(pos).addScaledVector(normal.clone().normalize(), off === undefined ? 0.006 : off);
       alignToNormal(m, normal);
       m.renderOrder = 3; m.userData.decal = true;
       car.add(m);
@@ -823,6 +824,21 @@ function makeInterior(src){
     addDecal(plateTex, 0.360, 0.104, new THREE.Vector3(0, 0.552, -2.2790), new THREE.Vector3(0, 0.14, -0.99));
 
     addDecal(letterTex, 0.460, 0.115, new THREE.Vector3(0, 0.862, 2.1400), new THREE.Vector3(0, 0.80, 0.60));
+    /* 车尾字标：擦掉原厂 PORSCHE 字母与 Cayenne Turbo 手写标后，原位贴 EXEED */
+    const rearMark = window.__rearMark = (function(){
+      const n = new THREE.Vector3(0, 0.12, -0.99).normalize();
+      const xA = new THREE.Vector3(-1, 0, 0);
+      const yA = new THREE.Vector3().crossVectors(n, xA).normalize();
+      const m = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.400, 0.100),
+        new THREE.MeshBasicMaterial({ map: letterTex, transparent: true, depthWrite: false, toneMapped: false })
+      );
+      m.position.set(0, 0.8450, -2.2720).addScaledVector(n, 0.017);
+      m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(xA, yA, n));
+      m.renderOrder = 3; m.userData.decal = true;
+      car.add(m);
+      return m;
+    })();
 
     /* =====================================================
        内饰面拆分：D_Body 这类大壳同时包住舱内座椅/仪表台和车身外层薄壳，
@@ -918,11 +934,76 @@ function makeInterior(src){
     })();
 
 
+    /* 尾部原厂铭牌擦除：PORSCHE 字母 / Cayenne Turbo 手写标是凸起的 Details_MAT1 白料，
+       与尾门盖板（车漆材质）不同网格，按三角形重心把这两块盒子里的面剔掉，底下仍是完整车漆。
+       必须放在内饰拆面之后：字母所在的大壳在拆面时被重新赋过材质。 */
+    (function eraseRearBadges(){
+      car.updateWorldMatrix(true, true);
+      car.traverse(o=>{ if(o.isMesh) o.updateWorldMatrix(true, false); });
+      const BOX = [
+        {x:0.470, y0:0.960, y1:1.040, z0:-2.268, z1:-2.166},   /* PORSCHE 字母 */
+        {x:0.270, y0:0.840, y1:0.966, z0:-2.336, z1:-2.206}    /* Cayenne Turbo 手写标 */
+      ];
+      const jobs = [];
+      car.traverse(o=>{ if(!o.isMesh || !o.visible || !o.material) return;
+        const m = Array.isArray(o.material) ? o.material[0] : o.material;
+        if(!/Details_MAT1/.test(m.name||'')) return;
+        jobs.push(o);
+      });
+      const v = new THREE.Vector3();
+      jobs.forEach(o=>{
+        const src = o.geometry;
+        const g = src.index ? src.toNonIndexed() : src;
+        const pos = g.attributes.position, nor = g.attributes.normal, uv = g.attributes.uv;
+        if(!pos) return;
+        /* 先把顶点换算到世界坐标，命中盒子的整片剔除 */
+        const keep = [];
+        for(let t = 0; t < pos.count/3; t++){
+          const i0 = t*3;
+          let cx = 0, cy = 0, cz = 0;
+          for(let k = 0; k < 3; k++){
+            v.fromBufferAttribute(pos, i0+k).applyMatrix4(o.matrixWorld);
+            cx += v.x; cy += v.y; cz += v.z;
+          }
+          cx /= 3; cy /= 3; cz /= 3;
+          const hitBox = BOX.some(b=>Math.abs(cx) <= b.x && cy >= b.y0 && cy <= b.y1 && cz >= b.z0 && cz <= b.z1);
+          if(!hitBox) keep.push(i0);
+        }
+        if(keep.length === pos.count/3) return;      /* 没什么可删 */
+        const n = keep.length*3;
+        const p = new Float32Array(n*3), nr = new Float32Array(n*3), u = new Float32Array(n*2);
+        let c = 0;
+        const pa = pos.array, na = nor && nor.array, ua = uv && uv.array;
+        for(const i0 of keep){
+          for(let q = 0; q < 3; q++){
+            const j = (i0+q)*3;
+            v.fromBufferAttribute(pos, i0+q).applyMatrix4(o.matrixWorld);
+            p[c*3] = v.x; p[c*3+1] = v.y; p[c*3+2] = v.z;
+            if(na){
+              v.set(na[j], na[j+1], na[j+2]).transformDirection(o.matrixWorld);
+              nr[c*3] = v.x; nr[c*3+1] = v.y; nr[c*3+2] = v.z;
+            }
+            if(ua){ u[c*2] = ua[(i0+q)*2]; u[c*2+1] = ua[(i0+q)*2+1]; }
+            c++;
+          }
+        }
+        const ng = new THREE.BufferGeometry();
+        ng.setAttribute('position', new THREE.BufferAttribute(p, 3));
+        ng.setAttribute('normal', new THREE.BufferAttribute(nr, 3));
+        if(ua) ng.setAttribute('uv', new THREE.BufferAttribute(u, 2));
+        const mesh = new THREE.Mesh(ng, o.material);
+        mesh.castShadow = true; mesh.receiveShadow = false; mesh.matrixAutoUpdate = false;
+        car.add(mesh);
+        o.visible = false;
+      });
+    })();
+
+
     /* =====================================================
        几何合批：同材质合并（1600+ draw call → 十几个）
        透明件不合批（车窗/灯罩需要各自的深度排序）
        ===================================================== */
-    (function batchStatics(){ if(window.__NOBATCH) return;
+    (function batchStatics(){ if(window.__NOBATCH || /nb/.test(location.hash)) return;
       try{
         car.updateMatrixWorld(true);
         const buckets = new Map(); const drop = [];
@@ -1181,6 +1262,96 @@ function makeInterior(src){
       return {p:[+h.point.x.toFixed(3),+h.point.y.toFixed(3),+h.point.z.toFixed(3)], n:[+n.x.toFixed(2),+n.y.toFixed(2),+n.z.toFixed(2)]};
     };
     window.__cam = (x,y,z,tx,ty,tz)=>{ camera.position.set(x,y,z); controls.target.set(tx,ty,tz); controls.update(); };
+    window.__diagBadge = ()=>{
+      const boxes = [[0.470,0.962,1.038,-2.262,-2.172],[0.220,0.888,0.960,-2.316,-2.226]];
+      let tot=0, inBox=0;
+      const v=new THREE.Vector3();
+      car.traverse(o=>{
+        if(!o.isMesh || !o.visible || !o.material) return;
+        const m=Array.isArray(o.material)?o.material[0]:o.material;
+        if(!/Details_MAT1/.test(m.name||'')) return;
+        const pos=o.geometry.attributes.position; if(!pos) return;
+        for(let i=0;i<pos.count;i+=3){
+          let cx=0,cy=0,cz=0;
+          for(let k=0;k<3;k++){ v.fromBufferAttribute(pos,i+k).applyMatrix4(o.matrixWorld); cx+=v.x; cy+=v.y; cz+=v.z; }
+          cx/=3; cy/=3; cz/=3; tot++;
+          if(boxes.some(b=>Math.abs(cx)<=b[0] && cy>=b[1] && cy<=b[2] && cz>=b[3] && cz<=b[4])) inBox++;
+        }});
+      const names={};
+      car.traverse(o=>{
+        if(!o.isMesh || !o.visible || !o.material) return;
+        const m=Array.isArray(o.material)?o.material[0]:o.material;
+        if(!/Details_MAT1/.test(m.name||'')) return;
+        const pos=o.geometry.attributes.position; if(!pos) return;
+        let n=0;
+        for(let i=0;i<pos.count;i+=3){
+          let cx=0,cy=0,cz=0;
+          for(let k=0;k<3;k++){ v.fromBufferAttribute(pos,i+k).applyMatrix4(o.matrixWorld); cx+=v.x; cy+=v.y; cz+=v.z; }
+          cx/=3; cy/=3; cz/=3;
+          if(boxes.some(b=>Math.abs(cx)<=b[0] && cy>=b[1] && cy<=b[2] && cz>=b[3] && cz<=b[4])) n++;
+        }
+        if(n) names[o.name.slice(0,44)+'|'+o.geometry.attributes.position.count]=n;
+      });
+      return {tot, inBox, names};
+    };
+    window.__badgeScan = ()=>{
+      const bands = {};
+      car.traverse(o=>{ if(!o.isMesh || !o.visible) return;
+        const m=Array.isArray(o.material)?o.material[0]:o.material;
+        if(!m || m.name!=='pMAT_Details_MAT1') return;
+        const g=o.geometry, pos=g.attributes.position; if(!pos) return;
+        o.updateWorldMatrix(true,false);
+        const v=new THREE.Vector3();
+        for(let i=0;i<pos.count;i+=3){
+          let cx=0,cy=0,cz=0;
+          for(let k=0;k<3;k++){ v.fromBufferAttribute(pos,i+k).applyMatrix4(o.matrixWorld); cx+=v.x; cy+=v.y; cz+=v.z; }
+          cx/=3; cy/=3; cz/=3;
+          if(cz > -2.02 || cy < 0.72) continue;
+          const key = (Math.round(cy*20)/20).toFixed(2)+' / '+(Math.round(cz*20)/20).toFixed(2);
+          const b = bands[key] || (bands[key]={n:0,x0:9,x1:-9,y0:9,y1:-9,z0:9,z1:-9});
+          b.n++; b.x0=Math.min(b.x0,cx); b.x1=Math.max(b.x1,cx);
+          b.y0=Math.min(b.y0,cy); b.y1=Math.max(b.y1,cy); b.z0=Math.min(b.z0,cz); b.z1=Math.max(b.z1,cz);
+        }});
+      return Object.entries(bands).map(([k,b])=>({k, n:b.n, x:[+b.x0.toFixed(2),+b.x1.toFixed(2)], y:[+b.y0.toFixed(2),+b.y1.toFixed(2)], z:[+b.z0.toFixed(2),+b.z1.toFixed(2)]}))
+        .sort((a,b)=>b.n-a.n).slice(0,14);
+    };
+    window.__hidePick = (px,py,w,h)=>{
+      const rc = new THREE.Raycaster();
+      rc.setFromCamera(new THREE.Vector2(2*px/w-1, -(2*py/h-1)), camera);
+      const hs = rc.intersectObject(car, true).filter(i=>i.face && i.object.visible);
+      const out = [];
+      hs.slice(0,2).forEach(i=>{
+        const m = Array.isArray(i.object.material)?i.object.material[0]:i.object.material;
+        i.object.visible = false;
+        out.push({n:i.object.name, mat:m&&m.name, tri:Math.round(i.object.geometry.attributes.position.count/3)});
+      });
+      return out;
+    };
+    window.__atPoint = (px,py,pz)=>{
+      const out=[]; const b=new THREE.Box3(), s=new THREE.Vector3();
+      car.traverse(o=>{ if(!o.isMesh || !o.visible) return;
+        b.setFromObject(o);
+        if(b.containsPoint(new THREE.Vector3(px,py,pz))){
+          const m=Array.isArray(o.material)?o.material[0]:o.material;
+          b.getSize(s);
+          out.push({n:o.name, mat:(m&&m.name)||'(none)', col:(m&&m.color)?m.color.getHexString():'-',
+            s:[+s.x.toFixed(2),+s.y.toFixed(2),+s.z.toFixed(2)], tri:Math.round(o.geometry.attributes.position.count/3)});
+        }});
+      return out;
+    };
+    window.__scanBox = (x0,x1,y0,y1,z0,z1,hex)=>{
+      const out=[]; const b=new THREE.Box3(), c=new THREE.Vector3(), s=new THREE.Vector3();
+      car.traverse(o=>{ if(!o.isMesh || !o.visible) return;
+        const m=Array.isArray(o.material)?o.material[0]:o.material;
+        if(hex && (!m || !m.color || m.color.getHexString()!==hex)) return;
+        b.setFromObject(o); b.getCenter(c); b.getSize(s);
+        if(c.x>=x0&&c.x<=x1&&c.y>=y0&&c.y<=y1&&c.z>=z0&&c.z<=z1){
+          out.push({n:o.name, mat:(m&&m.name)||'(none)', col:(m&&m.color)?m.color.getHexString():'-',
+            c:[+c.x.toFixed(2),+c.y.toFixed(2),+c.z.toFixed(2)], s:[+s.x.toFixed(2),+s.y.toFixed(2),+s.z.toFixed(2)],
+            tri:Math.round(o.geometry.attributes.position.count/3)});
+        }});
+      return out;
+    };
     window.__pick = (px,py,w,h)=>{
       const rc = new THREE.Raycaster();
       rc.setFromCamera(new THREE.Vector2(2*px/w-1, -(2*py/h-1)), camera);
@@ -1239,11 +1410,15 @@ function applyPaint(hex){
 }
 function applyLights(on){
   lightMats.forEach(m=>{
-    if(m.emissive) m.emissiveIntensity = on ? 2.2 : 0.04;
+    if(m.emissive) m.emissiveIntensity = on ? 5.8 : 0.04;
     m.needsUpdate = true;
   });
   lampMats.forEach(m=>{
-    m.emissiveIntensity = on ? 0.55 : 0.0;
+    m.emissiveIntensity = on ? 2.40 : 0.0;
+    m.needsUpdate = true;
+  });
+  glowMats.forEach(m=>{
+    m.opacity = on ? 0.80 : 0.0;
     m.needsUpdate = true;
   });
 }
