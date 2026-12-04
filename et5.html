@@ -61974,6 +61974,7 @@ function makeInterior(src){
             merged.applyMatrix4(new THREE.Matrix4().copy(g.matrixWorld).invert());
             const wm = new THREE.Mesh(merged, arr[0].o.material);
             wm.castShadow = true; wm.receiveShadow = false; wm.name = 'wheel_' + key;
+            wm.userData.wheel = true;   /* 不要被 batchStatics 再合走，否则轮子变静态 */
             g.add(wm);
           }
           arr.forEach(x=>{ x.o.userData.wheel = true; x.o.parent && x.o.parent.remove(x.o); });
@@ -62057,6 +62058,60 @@ function makeInterior(src){
     const ROOF_CUT_Y = 1.36;          /* 只切到车顶蒙皮以下 */
     const roofFx = { prog: 0, dir: 0, open: false, points: null, base: null, seed: null };
 
+
+
+    (function buildRoofParticles(){
+      car.updateMatrixWorld(true);
+      const pts = [], v = new THREE.Vector3();
+      car.traverse(o=>{
+        if(!o.isMesh || !o.geometry || !o.geometry.attributes.position) return;
+        if(o.userData.decal) return;
+        const pos = o.geometry.attributes.position;
+        const step = Math.max(1, Math.floor(pos.count / 900));
+        for(let i = 0; i < pos.count; i += step){
+          v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld);
+          if(v.y > ROOF_CUT_Y - 0.02 && v.y < 2.2 && Math.abs(v.z) < 2.35 && Math.abs(v.x) < 1.05){
+            pts.push(v.x, v.y, v.z);
+            if(pts.length > 3*2600) break;
+          }
+        }
+      });
+      const n = pts.length / 3;
+      if(!n) return;
+      const base = new Float32Array(pts);
+      const seed = new Float32Array(n);
+      for(let i = 0; i < n; i++){
+        seed[i] = Math.random();
+        base[i*3]   += (Math.random() - 0.5) * 0.035;
+        base[i*3+1] += (Math.random() - 0.5) * 0.025;
+        base[i*3+2] += (Math.random() - 0.5) * 0.035;
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pts), 3));
+
+      const c = document.createElement('canvas'); c.width = c.height = 64;
+      const g2 = c.getContext('2d');
+      const grd = g2.createRadialGradient(32, 32, 0, 32, 32, 32);
+      grd.addColorStop(0, 'rgba(255,255,255,1)');
+      grd.addColorStop(0.35, 'rgba(226,214,255,0.85)');
+      grd.addColorStop(1, 'rgba(180,150,240,0)');
+      g2.fillStyle = grd; g2.fillRect(0, 0, 64, 64);
+      const spr = new THREE.CanvasTexture(c); spr.colorSpace = THREE.SRGBColorSpace;
+
+      const mat = new THREE.PointsMaterial({
+        size: 0.045, map: spr, color: 0xd9c8ff, transparent: true, opacity: 0,
+        depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true
+      });
+      const points = new THREE.Points(geo, mat);
+      points.frustumCulled = false;
+      points.visible = false;
+      points.renderOrder = 4;
+      car.add(points);
+
+      roofFx.points = points;
+      roofFx.base = base;
+      roofFx.seed = seed;
+    })();
 
     /* 车内补光：只在车顶打开、看得见内饰时点亮，降低亮度避免过曝 */
     const cabinLight = new THREE.PointLight(0xffe9d2, 0, 3.6, 2);
