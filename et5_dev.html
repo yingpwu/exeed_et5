@@ -572,6 +572,8 @@ scene.add(car);
 
 const paintMats = [];
 const lightMats = [];
+const lampMats = [];
+const matCache = new Map();
 let mixer = null, wheelAction = null, carLoaded = false;
 
 async function getModelBuffer(){
@@ -581,7 +583,7 @@ async function getModelBuffer(){
     for(let i=0;i<bin.length;i++) arr[i] = bin.charCodeAt(i);
     return arr.buffer;
   }
-  const res = await fetch('./model/cayenne.glb');
+  const res = await fetch('./model/cayenne2020.glb');
   return await res.arrayBuffer();
 }
 
@@ -589,8 +591,8 @@ function normalizeMaterial(mat){
   if(!mat) return mat;
   if(/glass|windows/i.test(mat.name || '')){
     const g = new THREE.MeshPhysicalMaterial({
-      color:0x0d1319, metalness:0.05, roughness:0.04,
-      transparent:true, opacity:0.92, envMapIntensity:1.8,
+      color:0x161d27, metalness:0.55, roughness:0.03,
+      transparent:true, opacity:0.46, envMapIntensity:2.6,
       side:THREE.DoubleSide
     });
     g.name = 'glass';
@@ -626,17 +628,42 @@ function normalizeMaterial(mat){
         const src = Array.isArray(o.material) ? o.material : [o.material];
         const out = src.map(m=>{
           let mat = normalizeMaterial(m);
-          if(/carpaint|paint|kuzov/i.test(mat.name || '')){ paintMats.push(mat); }
+          if(/carpaint|paint|kuzov|Porsche_Cayenne1/i.test(mat.name || '')){ paintMats.push(mat); }
           if(/red_light|light|emission/i.test(mat.name || '')){
             if(/red_light/i.test(mat.name || '')) mat.emissive = new THREE.Color(0xd81212);
-            else mat.emissive = new THREE.Color(0xcfe2ff);
+            else mat.emissive = new THREE.Color(0xffffff);
             lightMats.push(mat);
           }
           if(/rubber|black/i.test(mat.name || '')){ mat.roughness = 0.85; mat.metalness = 0.05; }
           if(/chrome|iron_alloy|metall|mirror|miror/i.test(mat.name || '')){ mat.metalness = 1.0; mat.roughness = 0.18; mat.envMapIntensity = 1.5; }
-          if(/wheel|rim/i.test(mat.name || '')){ mat.map = null; mat.color = new THREE.Color(0x9fa4a8); mat.metalness = 0.95; mat.roughness = 0.32; mat.envMapIntensity = 1.2; }
+          if(/wheel|rim/i.test(mat.name || '')){
+            if(!matCache.has('wheel')) matCache.set('wheel',
+              new THREE.MeshStandardMaterial({ color:0xb9bec4, metalness:0.88, roughness:0.34, envMapIntensity:1.5, name:'wheelSteel' }));
+            return matCache.get('wheel');
+          }
+          if(/callip/i.test(mat.name || '')){
+            if(!matCache.has('caliper')) matCache.set('caliper',
+              new THREE.MeshStandardMaterial({ color:0xb8322c, metalness:0.35, roughness:0.42, envMapIntensity:1.2, name:'caliperRed' }));
+            return matCache.get('caliper');
+          }
           return mat;
         });
+        /* 前大灯灯罩单独一份材质：让“灯光点亮”时灯腔透出冷白光 */
+        if(/FrontKit/i.test(o.name || '')){
+          for(let i = 0; i < out.length; i++){
+            if(out[i].name === 'glass'){
+              const c = out[i].clone();
+              c.name = 'lampGlass';
+              c.color = new THREE.Color(0x2a3340);
+              c.opacity = 0.55;
+              c.emissive = new THREE.Color(0xcfdfff);
+              c.emissiveIntensity = 0.0;
+              c.needsUpdate = true;
+              lampMats.push(c);
+              out[i] = c;
+            }
+          }
+        }
         o.material = Array.isArray(o.material) ? out : out[0];
         (Array.isArray(o.material) ? o.material : [o.material]).forEach(m=>{
           m.clippingPlanes = [roofPlane];
@@ -645,6 +672,14 @@ function normalizeMaterial(mat){
       }
     });
     car.add(root);
+
+    /* 机盖前沿那块贴片承载了原厂盾徽（烤在 EXT1 贴图上），换上车漆材质即可“隐去”且随车漆变色 */
+    if(paintMats.length){
+      const paintRef = paintMats[0];
+      car.traverse(o=>{
+        if(o.isMesh && /SM_Hood_0000_MAT/i.test(o.name || '')) o.material = paintRef;
+      });
+    }
 
     /* hideCrestPass：隐掉原厂盾徽薄片（烤不进车漆的独立小块），保留自绘贴片 */
     car.updateMatrixWorld(true);
@@ -715,15 +750,87 @@ function normalizeMaterial(mat){
       g.letterSpacing = '10px';
       g.fillText('ET5', w*0.60, h/2 + 4);
     }, 1024, 288);
-    addDecal(plateTex, 0.425, 0.120, new THREE.Vector3(0, 0.557, -2.2725), new THREE.Vector3(0, 0.18, -0.98));
+    addDecal(plateTex, 0.360, 0.104, new THREE.Vector3(0, 0.552, -2.2790), new THREE.Vector3(0, 0.14, -0.99));
 
-    addDecal(letterTex, 0.54, 0.135, new THREE.Vector3(0, 0.855, 2.150), new THREE.Vector3(0, 0.87, 0.49));
+    addDecal(letterTex, 0.460, 0.115, new THREE.Vector3(0, 0.862, 2.1400), new THREE.Vector3(0, 0.80, 0.60));
+
+    /* =====================================================
+       几何合批：同材质合并（1600+ draw call → 十几个）
+       透明件不合批（车窗/灯罩需要各自的深度排序）
+       ===================================================== */
+    (function batchStatics(){ if(window.__NOBATCH) return;
+      try{
+        car.updateMatrixWorld(true);
+        const buckets = new Map(); const drop = [];
+        car.traverse(o=>{
+          if(!o.isMesh || o.userData.decal || !o.visible || !o.geometry) return;
+          const mats = Array.isArray(o.material) ? o.material : [o.material];
+          if(mats.length !== 1) return;
+          const m = mats[0];
+          if(m.transparent && m.opacity < 0.98) return;      /* 透明件跳过 */
+          if(!m.uuid) return;
+          let b = buckets.get(m.uuid);
+          if(!b){ b = { mat:m, list:[] }; buckets.set(m.uuid, b); }
+          b.list.push(o);
+        });
+        buckets.forEach(b=>{
+          if(b.list.length < 2) return;
+          const geos = [];
+          for(const o of b.list){
+            let g = o.geometry;
+            g = g.index ? g.toNonIndexed() : g.clone();
+            const ng = new THREE.BufferGeometry();
+            const pos = g.attributes.position;
+            if(!pos) return;
+            ng.setAttribute('position', new THREE.BufferAttribute(pos.array.slice(), 3));
+            if(g.attributes.normal) ng.setAttribute('normal', new THREE.BufferAttribute(g.attributes.normal.array.slice(), 3));
+            const mm = b.mat;
+            const needUV = !!(mm.map || mm.normalMap || mm.metalnessMap || mm.roughnessMap
+                              || mm.aoMap || mm.emissiveMap || mm.alphaMap || mm.clearcoatNormalMap
+                              || mm.clearcoatMap || mm.clearcoatRoughnessMap);
+            if(needUV){
+              const uv = g.attributes.uv;
+              ng.setAttribute('uv', uv ? new THREE.BufferAttribute(uv.array.slice(), 2)
+                                       : new THREE.BufferAttribute(new Float32Array(pos.count * 2), 2));
+            }
+            ng.applyMatrix4(o.matrixWorld);
+            /* 左右镜像件（负缩放）合并后三角形绕序会反，需要翻转回来，否则整件发黑 */
+            if(o.matrixWorld.determinant() < 0){
+              ['position','normal'].forEach(k=>{
+                const at = ng.attributes[k]; if(!at) return;
+                const arr = at.array, is = at.itemSize;
+                for(let t = 0; t + is * 3 <= arr.length; t += is * 3){
+                  for(let c = 0; c < is; c++){
+                    const tmp = arr[t + c];
+                    arr[t + c] = arr[t + is * 2 + c];
+                    arr[t + is * 2 + c] = tmp;
+                  }
+                }
+                at.needsUpdate = true;
+              });
+            }
+            g.dispose && o.geometry !== g && g.dispose();
+            geos.push(ng);
+          }
+          if(!geos.length) return;
+          const merged = mergeGeometries(geos, false);
+          geos.forEach(g=>g.dispose());
+          if(!merged) return;
+          const mesh = new THREE.Mesh(merged, b.mat);
+          mesh.castShadow = true; mesh.receiveShadow = false;
+          mesh.matrixAutoUpdate = false;
+          car.add(mesh);
+          b.list.forEach(o=>drop.push(o));
+        });
+        drop.forEach(o=>{ o.parent && o.parent.remove(o); });
+      }catch(e){ console.warn('batch skipped', e); }
+    })();
 
 
     /* =====================================================
        车顶粒子溶解：只切车顶蒙皮，粒子从顶面飘散
        ===================================================== */
-    const ROOF_CUT_Y = 1.40;          /* 只切到车顶蒙皮以下 */
+    const ROOF_CUT_Y = 1.36;          /* 只切到车顶蒙皮以下 */
     const roofFx = { prog: 0, dir: 0, open: false, points: null, base: null, seed: null };
 
     (function buildRoofParticles(){
@@ -950,7 +1057,11 @@ function applyPaint(hex){
 }
 function applyLights(on){
   lightMats.forEach(m=>{
-    if(m.emissive) m.emissiveIntensity = on ? 1.6 : 0.05;
+    if(m.emissive) m.emissiveIntensity = on ? 2.2 : 0.04;
+    m.needsUpdate = true;
+  });
+  lampMats.forEach(m=>{
+    m.emissiveIntensity = on ? 0.55 : 0.0;
     m.needsUpdate = true;
   });
 }
@@ -1078,7 +1189,7 @@ document.querySelectorAll('.toggle').forEach(t=>{
    雷达视野：体积光锥 + 地面探测扇面 + 扫描线
    （车顶激光雷达点位于 (0,1.62,0.30)，前向 +Z）
    ========================================================= */
-const LIDAR_Y = 1.53, LIDAR_Z = 0.08, LIDAR_RANGE = 8.5, LIDAR_HALF = 0.60;
+const LIDAR_Y = 1.50, LIDAR_Z = 0.05, LIDAR_RANGE = 8.5, LIDAR_HALF = 0.60;
 
 const lidarFov = new THREE.Group();
 lidarFov.visible = false;
@@ -1184,10 +1295,11 @@ const senPulse = [];
 
 function senDot(x, y, z, kind, r){
   const m = new THREE.Mesh(
-    new THREE.SphereGeometry(r || 0.04, 12, 10),
-    new THREE.MeshBasicMaterial({color:SEN_C[kind], transparent:true, opacity:0.95,
-      depthWrite:false, blending:THREE.AdditiveBlending})
+    new THREE.SphereGeometry((r || 0.04) * 1.3, 12, 10),
+    new THREE.MeshBasicMaterial({color:SEN_C[kind], transparent:true, opacity:1.0,
+      depthWrite:false, depthTest:false})
   );
+  m.renderOrder = 7;
   m.position.set(x, y, z);
   sensorGroup.add(m);
   senPulse.push(m);
@@ -1236,32 +1348,32 @@ function senLabel(text, px, py, pz, ax, ay, az, kind){
 
 /* 激光雷达：车顶前端正中（车顶面 y≈1.50） */
 senDot(0, LIDAR_Y + 0.05, LIDAR_Z, 'lidar', 0.050);
-senLabel('车顶激光雷达 ×1', 0, 1.93, LIDAR_Z, 0, LIDAR_Y + 0.05, LIDAR_Z, 'lidar');
+senLabel('车顶激光雷达 ×1', 0, 1.90, LIDAR_Z, 0, LIDAR_Y + 0.05, LIDAR_Z, 'lidar');
 
 /* 前视双目：风挡上沿内侧，贴玻璃 y1.37/z0.47 */
-senDot(0, 1.37, 0.46, 'cam', 0.034);
-senLabel('前视双目摄像头', 0.05, 1.62, 0.86, 0, 1.38, 0.47, 'cam');
+senDot(0, 1.33, 0.52, 'cam', 0.034);
+senLabel('前视双目摄像头', 0.05, 1.58, 0.92, 0, 1.34, 0.53, 'cam');
 
 /* 侧后视：后视镜壳下沿（镜壳外沿 x≈0.97 / y≈1.10 / z≈0.55） */
 [-1, 1].forEach(sx=>{
-  senDot(sx * 0.93, 0.98, 0.58, 'cam', 0.032);
+  senDot(sx * 0.90, 1.02, 0.55, 'cam', 0.032);
 });
-senLabel('侧后视 ×2', 2.02, 1.08, 0.45, 0.93, 0.98, 0.58, 'cam');
+senLabel('侧后视 ×2', 2.00, 1.12, 0.42, 0.90, 1.02, 0.55, 'cam');
 
 /* 环视 4 颗：前包围中部、后牌照上方、两侧后视镜下沿 */
-senDot(0, 0.75, 2.30, 'cam', 0.030);
-senDot(0, 0.72, -2.30, 'cam', 0.030);
-senDot(-0.92, 0.93, 0.55, 'cam', 0.028);
-senDot(0.92, 0.93, 0.55, 'cam', 0.028);
+senDot(0, 0.55, 2.26, 'cam', 0.030);
+senDot(0, 0.60, -2.30, 'cam', 0.030);
+senDot(-0.90, 0.96, 0.55, 'cam', 0.028);
+senDot(0.90, 0.96, 0.55, 'cam', 0.028);
 
 /* 毫米波：前格栅正中（格栅面 z≈2.15）+ 两个后角 */
-senDot(0, 0.52, 2.16, 'radar', 0.040);
-senDot(-0.70, 0.56, -2.16, 'radar', 0.034);
-senDot(0.70, 0.56, -2.16, 'radar', 0.034);
+senDot(0, 0.50, 2.22, 'radar', 0.040);
+senDot(-0.70, 0.56, -2.22, 'radar', 0.034);
+senDot(0.70, 0.56, -2.22, 'radar', 0.034);
 
 /* 超声波：前后包围各 6 颗，按实测弧面逐颗贴面（y=0.44） */
-[[-0.65, 2.148], [-0.39, 2.268], [-0.13, 2.296], [0.13, 2.296], [0.39, 2.268], [0.65, 2.148]].forEach(([x, z])=>{
-  senDot(x, 0.44, z, 'sonar', 0.026);
+[[-0.65, 2.100], [-0.39, 2.220], [-0.13, 2.262], [0.13, 2.262], [0.39, 2.220], [0.65, 2.100]].forEach(([x, z])=>{
+  senDot(x, 0.42, z, 'sonar', 0.026);
 });
 [[-0.65, -2.206], [-0.39, -2.265], [-0.13, -2.293], [0.13, -2.293], [0.39, -2.265], [0.65, -2.206]].forEach(([x, z])=>{
   senDot(x, 0.44, z, 'sonar', 0.026);
@@ -1309,10 +1421,10 @@ window.__goView = goView;
    热点
    ========================================================= */
 const HOTSPOTS = [
-  {pos:[0.30, 0.86, 2.28], label:'前脸灯组', view:'front'},
-  {pos:[0.92, 0.34, 1.50], label:'20 英寸轮毂', view:'side'},
-  {pos:[0, 1.62, 0.00], label:'车顶视野', view:'top'},
-  {pos:[0, 1.02, -2.28], label:'尾部灯带', view:'rear'}
+  {pos:[0.52, 0.86, 2.06], label:'前脸灯组', view:'front'},
+  {pos:[0.90, 0.45, 1.45], label:'20 英寸轮毂', view:'side'},
+  {pos:[0, 1.60, -0.20], label:'车顶视野', view:'top'},
+  {pos:[0, 1.03, -2.24], label:'尾部灯带', view:'rear'}
 ];
 const hsWrap = document.getElementById('hotspots');
 const hsEls = HOTSPOTS.map(h=>{

@@ -25,8 +25,9 @@ Three.js 单页互动车展，「暗色影棚 + 可拖拽车模」的体验做�
 
 ```
 et5.html                 成品：单文件自包含（three.js、六个 addon、车模 GLB 全部内联），双击即可看
-et5_dev.html             源文件：importmap 指向 ./assets，运行时读 ./model/cayenne.glb
-pack2.py                 打包脚本：dev + GLB → 单文件 et5.html
+et5_dev.html             源文件：importmap 指向 ./assets，运行时读 ./model/cayenne2020.glb
+pack3.py                 打包脚本：dev + GLB → 单文件 et5.html
+pack2.py                 上一版打包脚本（对应旧车模 cayenne.glb）
 assets/
   three.module.js        three r160
   addons/controls/OrbitControls.js
@@ -34,7 +35,8 @@ assets/
   addons/loaders/GLTFLoader.js
   addons/utils/BufferGeometryUtils.js
   addons/libs/meshopt_decoder.module.js
-model/cayenne.glb        车模（5.12 MB，11.2 万三角面，meshopt 压缩，需解码器）
+model/cayenne2020.glb    车模（9.26 MB，11.85 万三角面，2020 Cayenne Turbo Coupe）
+model/cayenne.glb        旧车模（5.12 MB，备份用，页面已不再引用）
 assets/pdfindex.js       手册全文索引（gzip+base64，0.93 MB，含两本手册 4148 页文本）
 assets/preview.mp4       演示视频（54s，1080p30，约 18 MB）
 assets/preview.jpg       演示视频封面
@@ -59,7 +61,7 @@ python -m http.server 8080
 ## 构建
 
 ```bash
-python pack2.py     # 生成 et5.html（把 6 个库内联、GLB 转 base64、相对 import 改成 blob URL）
+python pack3.py     # 生成 et5.html（把 6 个库内联、GLB 转 base64、相对 import 改成 blob URL）
 ```
 
 ## 交互功能
@@ -102,9 +104,11 @@ python pack2.py     # 生成 et5.html（把 6 个库内联、GLB 转 base64、�
 
 ## 外观定制
 
-- 车标：隐藏原厂盾徽网格（材质 `BadgeA_Material`），引擎盖前缘贴银色 `EXEED` 字标，无底板
-- 车尾：隐藏原厂 `ManufacturerPlate`（烘了 Cayenne 字样），换白底 `ET5` 牌照贴片
-- 轮毂：原金色轮圈统一改为银灰金属
+- 车模：换成 2020 Cayenne Turbo Coupe（Sketchfab，CC-BY），旧版机盖与门边的烘焙黑斑是原模型贴图自带的，换模后消失
+- 车标：原厂机盖盾徽所在网格同时充当机盖填充板，直接隐藏会挖洞，因此把该网格的材质换成车漆 —— 盾徽随车漆一起消失并跟着换色联动，机盖前缘贴银色 `EXEED` 字标
+- 车尾：`ET5` 牌照贴片贴在尾门，替代原厂铭牌
+- 轮毂与卡钳：原车轮毂材质在合批后失去光照响应，改用共享自制材质（银灰金属轮毂 + 红色卡钳），并保证材质实例唯一以维持合批
+- 玻璃：深色低反射，前大灯灯罩单独克隆一份，开灯时灯腔透出冷白光
 
 ## 原厂手册（PDF）
 
@@ -134,19 +138,27 @@ python pack2.py     # 生成 et5.html（把 6 个库内联、GLB 转 base64、�
 
 | 版本 | 日期 | 说明 |
 | --- | --- | --- |
-| V0.1 | 2026-12-04 | 首个发布版本：Three.js 互动车展、6 色车漆（默认月岩灰）、4 视角、热点、雷达视野、27 颗传感器布局、车顶粒子溶解、行车演示、4148 页原厂手册全文检索、桌面 / 手机双端适配 |
+| V0.1 | 2026-12-04 | 首个发布版本：Three.js 互动车展、6 色车漆（默认月岩灰）、4 视角、热点、雷达视野、27 颗传感器布局、车顶粒子溶解、行车演示、4148 页原厂手册全文检索、桌面 / 手机双端适配；车模换为 2020 Cayenne Turbo Coupe，几何合批 1605→52，30fps 限帧与 DPR 封顶 |
 
 ## 车模与授权
 
-车身使用开源车模 **Porsche Cayenne Turbo GT**（来自 `pedrosoandre/carros`，CC-BY 授权），
-按包围盒等比归一化到车长 4.62 m，仅用于造型与体量参考，**非 ET5 官方 CAD 数据**。
+车身使用 Sketchfab 车模 **2020 Porsche Cayenne Turbo Coupe**（作者 `007` / tangwang920，**CC-BY 4.0**），
+11.85 万三角面，按包围盒等比归一化到车长 4.62 m，仅用于造型与体量参考，**非 ET5 官方 CAD 数据**。
 
-星途 ET5 本身没有公开可下载的 GLB；Macan 在开源库里只有卡通涂装版本，故改用同门 Cayenne。
+选型过程：旧版用的是游戏奖励车资产（Porsche Cayenne Turbo GT），机盖与门边有烘焙进贴图的黑色阴影，材质层怎么调都去不掉；
+换成这个模型后车身曲面连续、金属漆面干净，细节（灯组、格栅、内饰、轮毂）也高一个档次。
+
+星途 ET5 本身没有公开可下载的 GLB；Macan 在开源库里只有卡通涂装版本，故改用同门 Cayenne 作体量参照。
 
 ## 性能
 
 场景是「静态车模 + 环绕相机」，因此按静态优化，不做每帧全量重算：
 
+- **几何合批：1605 个网格 → 52 个**：车模拆成 1572 个 mesh（其中轮毂 707、卡钳 680），每帧上千次 draw call。按材质自动合批后降到 52 个，draw call 少两个数量级，这是本版最有效的一项
+  - 透明件（车窗、灯罩）不参与合批，避免破坏各自的深度排序
+  - 合并前 `toNonIndexed()`，只保留 `position / normal / uv`；`uv` 的保留条件必须覆盖全部贴图槽位（法线、金属度、粗糙度、AO、发光、清漆），只判断 `map` 会让轮毂丢 uv、整件变黑
+  - 镜像件（`matrixWorld` 行列式为负）要交换三角形顶点顺序并同步交换法线，否则整件发黑
+  - 材质必须缓存共享，每个网格新建一份实例会让合批失效、mesh 数反弹回 1400+
 - **帧率上限 30fps**：`tick()` 里做时间片判断，展厅不需要 60fps，GPU / CPU 占用直接减半
 - **分辨率封顶**：设备像素比取 `min(dpr, 1.55)`，手机取 `1.3`，避免 4K / 高 DPR 屏上按 2~3 倍分辨率渲染
 - **阴影只烘一次**：`shadowMap.autoUpdate = false`；车与灯光都不动，环绕相机不影响阴影贴图。仅「车顶粒子溶解」改变几何时手动 `needsUpdate`，省掉每帧一次完整阴影 pass
@@ -158,5 +170,8 @@ python pack2.py     # 生成 et5.html（把 6 个库内联、GLB 转 base64、�
 ## 已知限制
 
 - 车身为同级别 SUV 示意，不是 ET5 实车扫描
-- 传感器点位用射线逐点打在车模网格上贴合曲面（车顶面 y≈1.50、风挡斜面、前后包围弧面），但因车型不同，仍属位置示意
-- 单文件约 8.3 MB，软件渲染环境下约 1 fps
+- 车顶为 Coupe 造型的深色全景天幕（原模型自带），与 ET5 的浅色顶棚不同
+- 新模型没有内置动画，加上车轮已合批，「行车演示」只做镜头与速度线，车轮不再转动
+- 车尾贴图里仍保留原厂 "Cayenne Turbo" 字样，未做遮盖
+- 传感器点位用射线逐点打在车模网格上贴合曲面，但因车型不同，仍属位置示意
+- 单文件约 14.2 MB（内联 9.26 MB 车模），首屏加载比上一版重；已试过 Draco / meshopt 压缩，压缩后网格渲染异常，回退未压缩版本
