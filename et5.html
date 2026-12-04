@@ -392,7 +392,7 @@ body.sense .hotspots{opacity:0;}
       <div class="toggle on" data-toggle="lights"><span>灯光点亮</span><div class="track"></div></div>
       <div class="toggle" data-toggle="lidar"><span>雷达视野</span><div class="track"></div></div>
       <div class="toggle" data-toggle="sensor"><span>传感器布局</span><div class="track"></div></div>
-      <div class="toggle" data-toggle="roof"><span>车顶粒子溶解 · 看内饰</span><div class="track"></div></div>
+      <div class="toggle" data-toggle="roof"><span>隐藏车顶 · 看内饰</span><div class="track"></div></div>
       <div class="toggle" data-toggle="drive"><span>行车演示</span><div class="track"></div></div>
     </div>
     <button class="manualbtn" id="manualOpen"><s></s><span>原厂手册检索</span><em>PDF</em></button>
@@ -61910,12 +61910,84 @@ function makeInterior(src){
        几何合批：同材质合并（1600+ draw call → 十几个）
        透明件不合批（车窗/灯罩需要各自的深度排序）
        ===================================================== */
+
+    /* =====================================================
+       车轮分组：把四个角的轮辋/轮毂件各自收进一个绕 X 轴旋转的枢轴，
+       行车演示时整体转动（轮胎对称，转不转看不太出来，主要看轮辋辐条）
+       ===================================================== */
+    const wheelPivots = window.__wheelPivots = [];
+    (function groupWheels(){
+      try{
+        car.updateWorldMatrix(true, true);
+        const b = new THREE.Box3();
+        const corners = {};
+        car.traverse(o=>{
+          if(!o.isMesh || !o.visible || !o.geometry || o.userData.decal) return;
+          const ms = Array.isArray(o.material) ? o.material : [o.material];
+          if(!ms.some(m=>m && m.name === 'wheelSteel')) return;
+          b.setFromObject(o);
+          const c = b.getCenter(new THREE.Vector3());
+          if(c.y > 0.75 || Math.abs(c.x) < 0.35) return;      /* 排除非轮位件 */
+          const key = (c.x > 0 ? 'R' : 'L') + (c.z > 0 ? 'F' : 'B');
+          (corners[key] = corners[key] || []).push({o, c});
+        });
+        Object.keys(corners).forEach(key=>{
+          const arr = corners[key];
+          if(arr.length < 40) return;
+          const ctr = new THREE.Vector3();
+          arr.forEach(x=>ctr.add(x.c));
+          ctr.divideScalar(arr.length);
+          car.updateWorldMatrix(true, true);
+          const g = new THREE.Group();
+          g.name = 'wheelPivot_' + key;
+          g.position.copy(ctr);
+          car.add(g);
+          g.updateWorldMatrix(true, false);
+          /* 把该轮的件合并成一整块几何，避免 700 多个 draw call */
+          const geos = [];
+          arr.forEach(x=>{
+            const o = x.o;
+            o.updateWorldMatrix(true, false);
+            if(o.matrixWorld.determinant() === 0) return;
+            let gg = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+            const ng = new THREE.BufferGeometry();
+            const pos = gg.attributes.position; if(!pos) return;
+            ng.setAttribute('position', new THREE.BufferAttribute(pos.array.slice(), 3));
+            if(gg.attributes.normal) ng.setAttribute('normal', new THREE.BufferAttribute(gg.attributes.normal.array.slice(), 3));
+            ng.applyMatrix4(o.matrixWorld);
+            if(o.matrixWorld.determinant() < 0){
+              ['position','normal'].forEach(k=>{
+                const at = ng.attributes[k]; if(!at) return;
+                const a = at.array, is = at.itemSize;
+                for(let t = 0; t + is*3 <= a.length; t += is*3){
+                  for(let c = 0; c < is; c++){
+                    const tmp = a[t+c]; a[t+c] = a[t+is*2+c]; a[t+is*2+c] = tmp;
+                  }
+                }
+              });
+            }
+            geos.push(ng);
+          });
+          const merged = geos.length ? mergeGeometries(geos, false) : null;
+          geos.forEach(x=>x.dispose());
+          if(merged){
+            merged.applyMatrix4(new THREE.Matrix4().copy(g.matrixWorld).invert());
+            const wm = new THREE.Mesh(merged, arr[0].o.material);
+            wm.castShadow = true; wm.receiveShadow = false; wm.name = 'wheel_' + key;
+            g.add(wm);
+          }
+          arr.forEach(x=>{ x.o.userData.wheel = true; x.o.parent && x.o.parent.remove(x.o); });
+          wheelPivots.push({ g, r: 0.36 });
+        });
+      }catch(e){ console.warn('wheels skipped', e); }
+    })();
+
     (function batchStatics(){ if(window.__NOBATCH || /nb/.test(location.hash)) return;
       try{
         car.updateMatrixWorld(true);
         const buckets = new Map(); const drop = [];
         car.traverse(o=>{
-          if(!o.isMesh || o.userData.decal || !o.visible || !o.geometry) return;
+          if(!o.isMesh || o.userData.decal || o.userData.wheel || !o.visible || !o.geometry) return;
           const mats = Array.isArray(o.material) ? o.material : [o.material];
           if(mats.length !== 1) return;
           const m = mats[0];
@@ -61985,60 +62057,6 @@ function makeInterior(src){
     const ROOF_CUT_Y = 1.36;          /* 只切到车顶蒙皮以下 */
     const roofFx = { prog: 0, dir: 0, open: false, points: null, base: null, seed: null };
 
-    (function buildRoofParticles(){
-      car.updateMatrixWorld(true);
-      const pts = [], v = new THREE.Vector3();
-      car.traverse(o=>{
-        if(!o.isMesh || !o.geometry || !o.geometry.attributes.position) return;
-        if(o.userData.decal) return;
-        const pos = o.geometry.attributes.position;
-        const step = Math.max(1, Math.floor(pos.count / 900));
-        for(let i = 0; i < pos.count; i += step){
-          v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld);
-          if(v.y > ROOF_CUT_Y - 0.02 && v.y < 2.2 && Math.abs(v.z) < 2.35 && Math.abs(v.x) < 1.05){
-            pts.push(v.x, v.y, v.z);
-            if(pts.length > 3*2600) break;
-          }
-        }
-      });
-      const n = pts.length / 3;
-      if(!n) return;
-      const base = new Float32Array(pts);
-      const seed = new Float32Array(n);
-      for(let i = 0; i < n; i++){
-        seed[i] = Math.random();
-        /* 轻微抖动，避免点阵感 */
-        base[i*3]   += (Math.random() - 0.5) * 0.035;
-        base[i*3+1] += (Math.random() - 0.5) * 0.025;
-        base[i*3+2] += (Math.random() - 0.5) * 0.035;
-      }
-      const geo = new THREE.BufferGeometry();
-      geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pts), 3));
-
-      /* 柔和圆点贴图 */
-      const c = document.createElement('canvas'); c.width = c.height = 64;
-      const g2 = c.getContext('2d');
-      const grd = g2.createRadialGradient(32, 32, 0, 32, 32, 32);
-      grd.addColorStop(0, 'rgba(255,255,255,1)');
-      grd.addColorStop(0.35, 'rgba(226,214,255,0.85)');
-      grd.addColorStop(1, 'rgba(180,150,240,0)');
-      g2.fillStyle = grd; g2.fillRect(0, 0, 64, 64);
-      const spr = new THREE.CanvasTexture(c); spr.colorSpace = THREE.SRGBColorSpace;
-
-      const mat = new THREE.PointsMaterial({
-        size: 0.045, map: spr, color: 0xd9c8ff, transparent: true, opacity: 0,
-        depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true
-      });
-      const points = new THREE.Points(geo, mat);
-      points.frustumCulled = false;
-      points.visible = false;
-      points.renderOrder = 4;
-      car.add(points);
-
-      roofFx.points = points;
-      roofFx.base = base;
-      roofFx.seed = seed;
-    })();
 
     /* 车内补光：只在车顶打开、看得见内饰时点亮，降低亮度避免过曝 */
     const cabinLight = new THREE.PointLight(0xffe9d2, 0, 3.6, 2);
@@ -62149,6 +62167,26 @@ function makeInterior(src){
       return {p:[+h.point.x.toFixed(3),+h.point.y.toFixed(3),+h.point.z.toFixed(3)], n:[+n.x.toFixed(2),+n.y.toFixed(2),+n.z.toFixed(2)], n2:(Array.isArray(h.object.material)?h.object.material[0].name:h.object.material.name)};
     };
     window.__car = car;
+
+    window.__region = (x0,x1,y0,y1,z0,z1)=>{
+      const b=new THREE.Box3(); const out=[];
+      car.traverse(o=>{ if(!o.isMesh) return; b.setFromObject(o);
+        const c=b.getCenter(new THREE.Vector3()); const s=b.getSize(new THREE.Vector3());
+        if(c.x>=x0&&c.x<=x1&&c.y>=y0&&c.y<=y1&&c.z>=z0&&c.z<=z1)
+          out.push({n:o.name.slice(0,36), m:(Array.isArray(o.material)?o.material:[o.material]).map(m=>m.name||'?').join('|'), s:[+s.x.toFixed(2),+s.y.toFixed(2),+s.z.toFixed(2)]});
+      });
+      return out;
+    };
+    window.__wheels = ()=>{
+      const b=new THREE.Box3(); const out=[];
+      car.traverse(o=>{ if(!o.isMesh) return; const ms=Array.isArray(o.material)?o.material:[o.material];
+        const nm=ms.map(m=>m.name||'').join('|');
+        b.setFromObject(o); const c=b.getCenter(new THREE.Vector3()), s=b.getSize(new THREE.Vector3());
+        if(/wheel|rim|tyre|tire|reifen|brake|disc|caliper|callip|rubber|felge/i.test(nm+' '+o.name))
+          out.push({n:o.name.slice(0,40),m:nm.slice(0,40),c:[+c.x.toFixed(2),+c.y.toFixed(2),+c.z.toFixed(2)],s:[+s.x.toFixed(2),+s.y.toFixed(2),+s.z.toFixed(2)]});
+      });
+      return out;
+    };
     window.__hood = ()=>{
       const out=[]; const b=new THREE.Box3();
       car.traverse(o=>{ if(o.isMesh && o.visible){ b.setFromObject(o); const sz=b.getSize(new THREE.Vector3()); const c=b.getCenter(new THREE.Vector3());
@@ -62793,6 +62831,12 @@ function tick(){
   if(Math.abs(camera.fov - targetFov) > 0.02){
     camera.fov = lerp(camera.fov, targetFov, dt*3);
     camera.updateProjectionMatrix();
+  }
+
+  if(driveAmt > 0.002){
+    /* 车速 ~9 m/s，线速度 / 轮半径 = 角速度 */
+    const w = (driveAmt * 9) * dt / 0.36;
+    (window.__wheelPivots||[]).forEach(p=>{ p.g.rotation.x += w; });
   }
 
   speedLines.children.forEach(l=>{
