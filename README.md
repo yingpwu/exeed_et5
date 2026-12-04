@@ -1,8 +1,19 @@
 # 星途 ET5 · 3D 互动展厅
 
+**版本：V0.1（首个发布版本）｜2026-12-04**
+
 Three.js 单页互动车展，「暗色影棚 + 可拖拽车模」的体验做的星途 ET5 版本。
 
 在线预览：[<https://yingpwu.github.io/exeed_et5/et5.html>](https://yingpwu.github.io/exeed_et5/et5.html)
+
+## 演示视频
+
+54 秒功能演示：车漆 6 色 → 4 视角 → 27 颗传感器 → 雷达视野 → 车顶溶解 → 行车演示 → 手册全文检索与原文查看。
+
+<video src="assets/preview.mp4" poster="assets/preview.jpg" controls muted playsinline style="width:100%;border-radius:12px;background:#0b0d11"></video>
+
+- 直接打开视频：[`assets/preview.mp4`](assets/preview.mp4)（1080p30，约 18 MB）
+- 封面图：[`assets/preview.jpg`](assets/preview.jpg)
 
 ## 目录结构
 
@@ -19,6 +30,8 @@ assets/
   addons/libs/meshopt_decoder.module.js
 model/cayenne.glb        车模（5.12 MB，11.2 万三角面，meshopt 压缩，需解码器）
 assets/pdfindex.js       手册全文索引（gzip+base64，0.93 MB，含两本手册 4148 页文本）
+assets/preview.mp4       演示视频（54s，1080p30，约 18 MB）
+assets/preview.jpg       演示视频封面
 tools/pdf_index.py       重建索引：逐页抽文本 → 去重复字符 → gzip → base64
 tools/peek.py            抽查索引用：打印样例页、统计关键词命中页数
 PDF/                     原厂手册（直接入库，约 165 MB，单文件均 < 100 MB）
@@ -109,7 +122,13 @@ python pack2.py     # 生成 et5.html（把 6 个库内联、GLB 转 base64、�
 
 ## 署名
 
-页面右上角常驻 `power by yingpwu`。
+页面右上角常驻 `power by yingpwu`，其左侧为版本角标 `V0.1`。
+
+## 版本记录
+
+| 版本 | 日期 | 说明 |
+| --- | --- | --- |
+| V0.1 | 2026-12-04 | 首个发布版本：Three.js 互动车展、6 色车漆（默认月岩灰）、4 视角、热点、雷达视野、27 颗传感器布局、车顶粒子溶解、行车演示、4148 页原厂手册全文检索、桌面 / 手机双端适配 |
 
 ## 车模与授权
 

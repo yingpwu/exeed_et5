@@ -3,6 +3,8 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="version" content="0.1" />
+<meta name="release" content="first public release" />
 <title>星途 ET5 · 3D 互动展厅</title>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&family=Noto+Serif+SC:wght@600;900&display=swap" />
 <style>
@@ -44,6 +46,9 @@ body{
 .dot{width:6px;height:6px;border-radius:50%;background:var(--accent2);box-shadow:0 0 12px var(--accent2);animation:pulse 2.4s infinite;}
 .credit{font-size:10px;letter-spacing:.26em;color:var(--faint);text-transform:uppercase;padding-left:16px;border-left:1px solid rgba(233,237,243,.12);white-space:nowrap;}
 .credit b{color:var(--dim);font-weight:600;letter-spacing:.26em;}
+.ver{font-size:9px;line-height:1;letter-spacing:.14em;color:rgba(169,139,224,.92);
+  padding:4px 8px;border:1px solid rgba(169,139,224,.38);border-radius:999px;
+  background:rgba(169,139,224,.07);white-space:nowrap;}
 @keyframes pulse{0%,100%{opacity:.35}50%{opacity:1}}
 
 /* ---------- 左侧主文案 ---------- */
@@ -242,6 +247,7 @@ body.sense .hotspots{opacity:0;}
   .brand b{font-size:12px;letter-spacing:.3em;}
   .brand span,.status{display:none;}
   .credit{font-size:8.5px;letter-spacing:.14em;padding-left:10px;}
+  .ver{font-size:8px;padding:3px 7px;letter-spacing:.1em;}
 
   .hero{left:16px;right:16px;top:60px;max-width:none;}
   .kicker{font-size:9px;letter-spacing:.24em;}
@@ -324,6 +330,7 @@ body.sense .hotspots{opacity:0;}
   <div class="brand"><b>EXEED</b><span>ET5 · Interactive 3D</span></div>
   <div class="right">
     <div class="status"><i class="dot"></i><span>REAL-TIME RENDER</span></div>
+    <span class="ver" title="首个发布版本">V0.1</span>
     <div class="credit">power by <b>yingpwu</b></div>
   </div>
 </div>
@@ -420,7 +427,7 @@ body.sense .hotspots{opacity:0;}
   <div class="ld-inner">
     <div class="ld-mark">EXEED · ET5</div>
     <div class="ld-title">星途 ET5</div>
-    <div class="ld-sub">INTERACTIVE 3D · LOADING</div>
+    <div class="ld-sub">INTERACTIVE 3D · LOADING · V0.1</div>
     <div class="ld-bar"><i id="ldBar"></i></div>
     <div class="ld-pct" id="ldPct">0%</div>
   </div>
