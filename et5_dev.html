@@ -247,6 +247,12 @@ body.sense .hotspots{opacity:0;}
   .brand b{font-size:12px;letter-spacing:.3em;}
   .brand span,.status{display:none;}
   .credit{font-size:8.5px;letter-spacing:.14em;padding-left:10px;}
+  /* 移动端去掉毛玻璃：多层 blur 叠在实时 canvas 上很吃 GPU */
+  .card,.sensorcard,.hs .hs-txt,.sheetbtn,.m-panel{
+    backdrop-filter:none !important;-webkit-backdrop-filter:none !important;}
+  .card{background:rgba(12,14,19,.82);}
+  .hs .hs-txt{background:rgba(8,10,14,.8);}
+  .sheetbtn{background:rgba(16,19,26,.94);}
   .ver{font-size:8px;padding:3px 7px;letter-spacing:.1em;}
 
   .hero{left:16px;right:16px;top:60px;max-width:none;}
@@ -451,6 +457,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const lerp = (a,b,t)=>a+(b-a)*t;
 const clamp = (v,a,b)=>Math.min(b,Math.max(a,v));
@@ -463,13 +470,17 @@ const renderer = new THREE.WebGLRenderer({antialias:true, alpha:true, powerPrefe
 renderer.localClippingEnabled = true;
 /* 车顶裁剪面：法线朝下，constant 即保留的最高高度（初始 100 = 不裁） */
 const roofPlane = new THREE.Plane(new THREE.Vector3(0,-1,0), 100);
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
+const __narrow = window.innerWidth <= 780;
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, __narrow ? 1.3 : 1.55));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.02;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+/* 车与灯都不动，阴影只需烘一次（相机环绕不影响阴影贴图） */
+renderer.shadowMap.autoUpdate = false;
+renderer.shadowMap.needsUpdate = true;
 stage.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
@@ -503,7 +514,7 @@ scene.add(new THREE.HemisphereLight(0xc6d8ff, 0x10131a, 0.42));
 const key = new THREE.DirectionalLight(0xffffff, 2.5);
 key.position.set(4.5, 8, 4.5);
 key.castShadow = true;
-key.shadow.mapSize.set(1024, 1024);
+key.shadow.mapSize.set(__narrow ? 512 : 1024, __narrow ? 512 : 1024);
 key.shadow.camera.left = -6;
 key.shadow.camera.right = 6;
 key.shadow.camera.top = 6;
@@ -771,6 +782,7 @@ function normalizeMaterial(mat){
     })();
 
     function setRoofOpen(v){
+  renderer.shadowMap.needsUpdate = true;
       if(roofFx.open === v) return;
       roofFx.open = v;
       roofFx.dir = v ? 1 : -1;
@@ -907,6 +919,8 @@ function normalizeMaterial(mat){
       wheelAction.play();
       mixer.timeScale = 0;
     }
+
+    window.__meshCount = ()=>{ let n=0; car.traverse(o=>{ if(o.isMesh) n++; }); return n; };
 
     applyPaint(PAINTS[0].hex);
     applyLights(true);
@@ -1333,9 +1347,14 @@ window.__hideLoader = hideLoader;
 const clock = new THREE.Clock();
 let started = false;
 
+let lastFrame = 0, frameNo = 0;
 function tick(){
   requestAnimationFrame(tick);
   const now = performance.now();
+  /* 最高 30fps：静态展厅不需要 60fps，GPU/CPU 占用直接减半 */
+  if(now - lastFrame < 31){ clock.getDelta(); return; }
+  lastFrame = now;
+  frameNo++;
   const dt = Math.min(clock.getDelta(), 0.06);
 
   if(!started && carLoaded){ started = true; }
@@ -1358,10 +1377,12 @@ function tick(){
 
   // 行车
   driveAmt = lerp(driveAmt, driving ? 1 : 0, dt*4.5);
-  if(mixer){ mixer.timeScale = driveAmt * 9; mixer.update(dt); }
+  if(mixer && driveAmt > 0.004){ mixer.timeScale = driveAmt * 9; mixer.update(dt); }
   const targetFov = 36 + driveAmt*11;
-  camera.fov = lerp(camera.fov, targetFov, dt*3);
-  camera.updateProjectionMatrix();
+  if(Math.abs(camera.fov - targetFov) > 0.02){
+    camera.fov = lerp(camera.fov, targetFov, dt*3);
+    camera.updateProjectionMatrix();
+  }
 
   speedLines.children.forEach(l=>{
     if(!speedLines.visible) return;
@@ -1388,8 +1409,8 @@ function tick(){
   controls.update();
   renderer.render(scene, camera);
 
-  // 热点投影
-  if(carLoaded){
+  // 热点投影（10fps 足够，省掉每帧的 DOM 写入）
+  if(carLoaded && (frameNo % 3 === 0)){
     const w = window.innerWidth, h = window.innerHeight;
     hsEls.forEach(o=>{
       const ws = hsTmp.copy(o.p).applyMatrix4(car.matrixWorld);
