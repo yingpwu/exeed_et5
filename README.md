@@ -12,7 +12,7 @@ Three.js 单页互动车展，「暗色影棚 + 可拖拽车模」的体验做�
 
 <video src="assets/preview.mp4" poster="assets/preview.jpg" controls muted playsinline style="width:100%;border-radius:12px;background:#0b0d11"></video>
 
-- 直接打开视频：[`assets/preview.mp4`](assets/preview.mp4)（1080p30，约 18 MB）
+- 直接打开视频：[`assets/preview.mp4`](https://yingpwu.github.io/exeed_et5/assets/preview.mp4)（1080p30，约 18 MB）
 - 封面图：[`assets/preview.jpg`](assets/preview.jpg)
 
 ## 目录结构
